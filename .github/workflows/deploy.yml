@@ -76,8 +76,17 @@ jobs:
       - name: Archive readings
         if: steps.archive_checkout.outcome == 'success'
         continue-on-error: true
+        env:
+          # Flood alerts: with no provider set, alerts are composed and
+          # logged to alerts/log.csv on the data branch but not sent.
+          ALERT_PROVIDER: ${{ vars.ALERT_PROVIDER }}
+          ALERT_MIN_LEVEL: ${{ vars.ALERT_MIN_LEVEL || 'action' }}
+          BUTTONDOWN_API_KEY: ${{ secrets.BUTTONDOWN_API_KEY }}
         run: |
           python3 scripts/archive_history.py _archive
+          # Its state and log live in the same branch, so one commit covers
+          # both. A failure here must not lose the archive commit below.
+          python3 scripts/flood_alerts.py _archive || echo "Flood alerts step failed"
           cd _archive
           if [ -n "$(git status --porcelain)" ]; then
             git config user.name "github-actions[bot]"
