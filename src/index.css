@@ -4054,3 +4054,164 @@ body {
   .gauge-card__details,
   .gauge-card__chevron { transition: none; }
 }
+
+/* ==========================================================================
+   History chart: 7 days / 90 days / 1 year on an open gauge card
+   ========================================================================== */
+
+.history-chart {
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--wpr-rule);
+}
+
+/* The 7-day sparkline block brings its own top rule and spacing. */
+.history-chart > .gauge-card__sparkline-wrap {
+  margin-top: var(--space-sm);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.history-chart__ranges {
+  display: inline-flex;
+  border: 1px solid var(--wpr-rule);
+  border-radius: 999px;
+  padding: 2px;
+  background: var(--wpr-cream);
+}
+
+.history-chart__range {
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--wpr-ink-light);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.history-chart__range:hover { color: var(--wpr-ink); }
+
+.history-chart__range[aria-pressed='true'] {
+  background: white;
+  color: var(--accent-dark);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.14);
+}
+
+.history-chart__range:focus-visible,
+.history-chart__plot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.history-chart__plot {
+  position: relative;
+  margin-top: var(--space-sm);
+  border-radius: var(--radius);
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.history-chart__plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.history-chart__grid { stroke: var(--wpr-rule); stroke-width: 1; opacity: 0.7; }
+.history-chart__tick { stroke: var(--wpr-ink-muted); stroke-width: 1; }
+
+.history-chart__axis {
+  font-family: var(--font-body);
+  font-size: 10.5px;
+  fill: var(--wpr-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-chart__axis--end { text-anchor: end; }
+
+.history-chart__label {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--wpr-ink);
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.history-chart__area { fill: var(--accent-light); opacity: 0.8; }
+
+.history-chart__line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.history-chart__action {
+  stroke: var(--status-action);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.history-chart__dot { fill: var(--accent); stroke: white; stroke-width: 2; }
+.history-chart__dot--high { fill: var(--wpr-ink); }
+.history-chart__dot--hover { fill: white; stroke: var(--accent-dark); stroke-width: 2.5; }
+.history-chart__cross { stroke: var(--wpr-ink-muted); stroke-width: 1; }
+
+.history-chart__tip {
+  position: absolute;
+  top: -6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 9px;
+  border-radius: var(--radius);
+  background: var(--wpr-ink);
+  color: #f6f3ea;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.22);
+}
+
+.history-chart__tip strong {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-chart__tip-date { color: #cfc8ba; }
+
+.history-chart__caption,
+.history-chart__note {
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--wpr-ink-muted);
+  margin: var(--space-sm) 0 0;
+}
+
+.history-chart__note { padding: var(--space-md) 0; }
+
+.history-chart__loading {
+  margin-top: var(--space-sm);
+  aspect-ratio: 480 / 190;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  background: var(--wpr-cream);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  color: var(--wpr-ink-muted);
+}

@@ -1,5 +1,6 @@
 import React from 'react';
 import Sparkline from './Sparkline';
+import HistoryChart from './HistoryChart';
 import GaugeMap from './GaugeMap';
 import LureSuggestions from './LureSuggestions';
 import { computeTrend, trendText, TREND_ARROWS } from '../utils/trend';
@@ -388,6 +389,7 @@ export default function GaugeCard({ gauge, statusUnknown = false, expanded = tru
             </div>
           )}
 
+          <HistoryChart gauge={gauge}>
           {history && history.length >= 2 && (() => {
             const hasFlow = history.some((h) => h.streamflow_cfs != null);
             const sparkKey = hasFlow ? 'streamflow_cfs' : 'gage_height_ft';
@@ -426,6 +428,7 @@ export default function GaugeCard({ gauge, statusUnknown = false, expanded = tru
               </div>
             );
           })()}
+          </HistoryChart>
 
           {(gauge.recreation || gauge.water_clarity) && (
             <div className="gauge-card__recreation">
