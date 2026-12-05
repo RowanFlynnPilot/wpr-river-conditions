@@ -150,7 +150,18 @@ function FloodStageBar({ gageHeight, stages }) {
 
 const TREND_LABELS = { rising: 'Rising', falling: 'Falling', steady: 'Steady' };
 
-export default function GaugeCard({ gauge, statusUnknown = false }) {
+function Chevron() {
+  return (
+    <svg className="gauge-card__chevron" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M5 7.5l5 5 5-5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// Cards are compact by default (name, readings, trend, a week's sparkline)
+// and open in place to the full detail. `expanded` and `onToggle` come from
+// App so the glance table, the map and deep links can open a card too.
+export default function GaugeCard({ gauge, statusUnknown = false, expanded = true, onToggle }) {
   const { current, history, flood_status, flood_stages } = gauge;
   const hasData = current && (current.gage_height_ft != null || current.streamflow_cfs != null);
   const statusConf = STATUS_CONFIG[flood_status] || STATUS_CONFIG.normal;
@@ -160,27 +171,50 @@ export default function GaugeCard({ gauge, statusUnknown = false }) {
   const cardClass = [
     'gauge-card',
     flood_status !== 'normal' ? `gauge-card--${statusConf.css}` : '',
+    expanded || !hasData ? 'gauge-card--open' : '',
   ].filter(Boolean).join(' ');
+  const detailsId = `gauge-details-${gauge.id}`;
+  const sparkKey = (history || []).some((h) => h.streamflow_cfs != null)
+    ? 'streamflow_cfs'
+    : 'gage_height_ft';
+  const badge = hasData && flood_stages && (
+    <span
+      className={`gauge-card__status-badge badge--${statusUnknown ? 'stale' : statusConf.css}`}
+      title={statusUnknown ? 'Last known status — this reading is more than 6 hours old' : undefined}
+    >
+      {statusConf.label}
+    </span>
+  );
+  const title = (
+    <div>
+      <div className="gauge-card__name">{gauge.short_name}</div>
+      <div className="gauge-card__description">{gauge.description}</div>
+    </div>
+  );
 
   return (
     <div className={cardClass}>
-      <div className="gauge-card__header">
-        <div>
-          <div className="gauge-card__name">{gauge.short_name}</div>
-          <div className="gauge-card__description">{gauge.description}</div>
-        </div>
-        {hasData && flood_stages && (
-          <span
-            className={`gauge-card__status-badge badge--${statusUnknown ? 'stale' : statusConf.css}`}
-            title={statusUnknown ? 'Last known status — this reading is more than 6 hours old' : undefined}
-          >
-            {statusConf.label}
+      {hasData ? (
+        <button
+          type="button"
+          className="gauge-card__toggle"
+          aria-expanded={expanded}
+          aria-controls={detailsId}
+          onClick={() => onToggle?.(gauge.id)}
+        >
+          {title}
+          <span className="gauge-card__toggle-side">
+            {badge}
+            <Chevron />
           </span>
-        )}
-      </div>
+        </button>
+      ) : (
+        <div className="gauge-card__header">{title}</div>
+      )}
 
       {hasData ? (
         <>
+          <div className="gauge-card__summary">
           <div className="gauge-card__readings">
             {current.gage_height_ft != null && (
               <div className="gauge-card__reading">
@@ -234,6 +268,13 @@ export default function GaugeCard({ gauge, statusUnknown = false }) {
             )}
           </div>
 
+          {history && history.length >= 2 && (
+            <div className="gauge-card__mini">
+              <Sparkline data={history} valueKey={sparkKey} width={96} height={30} />
+            </div>
+          )}
+          </div>
+
           {trend && (
             <div className={`gauge-card__trend gauge-card__trend--${trend.dir}`}>
               <span aria-hidden="true">{TREND_ARROWS[trend.dir]}</span>{' '}
@@ -241,6 +282,9 @@ export default function GaugeCard({ gauge, statusUnknown = false }) {
               {trend.dir !== 'steady' && <> · {trendText(trend)}</>}
             </div>
           )}
+
+          <div className="gauge-card__details" id={detailsId}>
+          <div className="gauge-card__details-inner">
 
           {/* Shown only where the forecast has held up against the gauge
               (nwm_forecast.trusted, scored from the archive). */}
@@ -419,6 +463,8 @@ export default function GaugeCard({ gauge, statusUnknown = false }) {
                 <>{' \u00b7 '}<a className="gauge-card__usgs-link" href={gauge.nws_url} target="_blank" rel="noopener noreferrer">NWS</a></>
               )}
             </span>
+          </div>
+          </div>
           </div>
         </>
       ) : (

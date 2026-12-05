@@ -118,7 +118,8 @@ wpr-river-conditions/
 │   │   ├── GaugeMap.jsx           # Per-gauge access-point map toggle (Leaflet lazy-loaded)
 │   │   ├── GaugeMapInner.jsx      # The Leaflet map itself (own async chunk)
 │   │   ├── GlanceTable.jsx        # Answer-first summary table under the hero
-│   │   ├── HeroStatus.jsx         # Big "All Clear / Flood Warning" headline
+│   │   ├── HeroStatus.jsx         # Status headline over the river scene
+│   │   ├── RiverScene.jsx         # The hero picture: water level, speed, sky and bank all from data
 │   │   ├── LazyMount.jsx          # IntersectionObserver-deferred mount wrapper
 │   │   ├── LureSuggestions.jsx    # "Right now, try" lure picks
 │   │   ├── OverviewMap.jsx        # Regional map: Esri light-gray basemap + labels pane, status/reservoir/launch layer toggles, selection halo (lazy chunk)
@@ -131,6 +132,7 @@ wpr-river-conditions/
 │   │   └── WeatherForecast.jsx
 │   ├── utils/
 │   │   ├── analytics.js           # Provider-agnostic trackEvent helper
+│   │   ├── scene.js               # Pure helpers behind RiverScene (sky phase, level, wave speed)
 │   │   └── trend.js               # 24h rising/falling/steady from gauge history
 │   ├── data/
 │   │   └── river-data.json        # Generated data (gitignored in prod)
@@ -293,6 +295,8 @@ About 300 KB of readings per month. Each run is one commit on `data`, so that br
 ## UX notes (learned the hard way)
 
 - **The real canvas is 900px.** The widget is embedded on `wausaupilotandreview.com/outdoors/` as a fixed `<iframe height="900" scrolling="yes">` with **no** `wpr-resize` postMessage listener on the WordPress side — readers scroll inside that window. Hence: hero → alerts → sticky `SectionNav` → `GlanceTable` (every gauge in one screen) before any detail sections. Don't push readings below the first screen.
+- **The hero is a picture of the data, not decoration.** `RiverScene.jsx` draws a river bank whose every part is a reading: water height is the pictured gauge's stage on a staff running from zero to 1.15 × major flood stage (the same scale as each card's stage bar), wave speed is `normal_flow.class`, water colour is the flood status, the sky is the real time of day in Wausau (`sunrise`/`sunset` from `fishing_conditions`), the bank turns white when the snow analysis has an inch or more on the ground, and rain or snow falls when today's forecast code says so. It pictures the gauge in the worst flood state, or Rothschild on a quiet day (`sceneGauge()`). All geometry is CSS custom properties on `.hero`; the text block reserves the scene's height in its bottom padding, so a long headline can never run into the treeline. Stale data (`isStatusUnknown`) greys the scene and stops it. Everything animates only under `prefers-reduced-motion: no-preference`. If you add an element to the scene, tie it to a field in the payload.
+- **Gauge cards are compact by default** and open in place (`openGauges` in `App.jsx`). The glance table, the map and `#gauge-…` deep links all open the card they scroll to, and a gauge at action stage or above opens itself once. This took the page from about 8,700px to 5,600px. The grid is CSS grid with `align-items: start`, not CSS columns: with columns, opening a card re-balanced the layout and moved the card out from under the reader's pointer.
 - The widget auto-refreshes every 30 min (plus on tab-return), shows a stale-data banner when `generated_at` is >2h old, and supports deep links (`#gauge-05398000`) so articles can target a river.
 - The 24h trend math is shared between the scraper (`compute_conditions_summary`) and client (`src/utils/trend.js`): both average readings 20–28h back and use a ±15% flow threshold — keep them in sync so the card and the narrative can't disagree.
 
