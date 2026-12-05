@@ -12,6 +12,9 @@ everything, as small CSV files on the repo's `data` branch:
   snowpack/YYYY.csv       one row per basin per day: snow water equivalent and
                           depth from NOAA's snow analysis
   manifest.json           what exists, for anything that reads the archive
+  forecast-skill.json     how the archived forecasts compared with what the
+                          gauges then read; the scraper uses it to decide
+                          which gauges may show a forecast
 
 Merging is idempotent: running it twice on the same payload changes nothing,
 and because each run re-reads the payload's seven days of history, gaps of up
@@ -23,8 +26,9 @@ Stdlib only, like the scraper.
 
 import csv
 import json
+import statistics
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 READING_FIELDS = ["bucket", "gauge_id", "timestamp", "gage_height_ft", "streamflow_cfs"]
@@ -34,6 +38,14 @@ RESERVOIR_FIELDS = ["date", "slug", "feet_below_max"]
 SNOWPACK_FIELDS = ["date", "basin", "swe_in", "depth_in"]
 
 BUCKET_HOURS = 2
+
+# Forecast scoring. A forecast earns its place on a gauge card only when it
+# has been checked often enough, is accurate in absolute terms, and is not
+# clearly worse than assuming the river stays where it is.
+SKILL_WINDOW_DAYS = 30
+SKILL_MIN_SAMPLES = 20
+SKILL_MAX_ERROR_PCT = 20
+SKILL_MARGIN_PCT = 5
 
 
 def _utc(ts: str | None) -> datetime | None:
@@ -172,6 +184,90 @@ def snowpack_rows(payload: dict) -> list[dict]:
             for b in snow.get("basins") or [] if b.get("swe_in") is not None]
 
 
+def _parse_stamp(text: str) -> datetime | None:
+    try:
+        return datetime.strptime(text, "%Y-%m-%dT%H:%MZ").replace(tzinfo=timezone.utc)
+    except (TypeError, ValueError):
+        return None
+
+
+def _read_all(root: Path, folder: str) -> list[dict]:
+    rows = []
+    for path in sorted((root / folder).glob("*.csv")) if (root / folder).exists() else []:
+        with path.open(newline="", encoding="utf-8") as fh:
+            rows.extend(csv.DictReader(fh))
+    return rows
+
+
+def score_forecasts(root: Path, now: datetime | None = None) -> dict:
+    """
+    Compare each archived forecast with the reading the gauge gave when the
+    forecast's horizon arrived. For the same moments, also score the naive
+    forecast "the flow stays as it is now". Errors are the median absolute
+    percentage error over the last SKILL_WINDOW_DAYS.
+
+    Returns {gauge_id: {n, model_err_pct, persistence_err_pct, trusted}}.
+    """
+    now = now or datetime.now(timezone.utc)
+    since = now - timedelta(days=SKILL_WINDOW_DAYS)
+
+    observed: dict[tuple, float] = {}
+    for row in _read_all(root, "readings"):
+        if row.get("streamflow_cfs"):
+            observed[(row["gauge_id"], row["bucket"])] = float(row["streamflow_cfs"])
+
+    errors: dict[str, list[tuple[float, float]]] = {}
+    for row in _read_all(root, "forecasts"):
+        archived = _parse_stamp(row.get("archived_at"))
+        if archived is None or archived < since:
+            continue
+        try:
+            start, forecast = float(row["observed_cfs"]), float(row["forecast_cfs"])
+            target = archived + timedelta(hours=float(row["horizon_h"]))
+        except (KeyError, TypeError, ValueError):
+            continue  # model-baseline rows have no absolute flow to check
+        actual = observed.get((row["gauge_id"], _bucket(target)))
+        if not actual or actual <= 0:
+            continue  # horizon not reached yet, or no reading in that bucket
+        errors.setdefault(row["gauge_id"], []).append(
+            (abs(forecast - actual) / actual * 100, abs(start - actual) / actual * 100))
+
+    skill = {}
+    for gauge_id, pairs in sorted(errors.items()):
+        model = statistics.median(p[0] for p in pairs)
+        persistence = statistics.median(p[1] for p in pairs)
+        skill[gauge_id] = {
+            "n": len(pairs),
+            "model_err_pct": round(model, 1),
+            "persistence_err_pct": round(persistence, 1),
+            "trusted": (len(pairs) >= SKILL_MIN_SAMPLES and model <= SKILL_MAX_ERROR_PCT
+                        and model <= persistence + SKILL_MARGIN_PCT),
+        }
+    return skill
+
+
+def write_skill(root: Path, now: datetime | None = None) -> dict:
+    """Write forecast-skill.json, touching the file only when the scores
+    change so an unchanged archive still produces no commit."""
+    skill = score_forecasts(root, now)
+    path = root / "forecast-skill.json"
+    try:
+        previous = json.loads(path.read_text(encoding="utf-8")).get("gauges")
+    except (OSError, ValueError):
+        previous = None
+    if skill != previous:
+        doc = {
+            "updated": _stamp(now or datetime.now(timezone.utc)),
+            "window_days": SKILL_WINDOW_DAYS,
+            "rule": (f"trusted = at least {SKILL_MIN_SAMPLES} checked forecasts, median error at most "
+                     f"{SKILL_MAX_ERROR_PCT}%, and no more than {SKILL_MARGIN_PCT} points worse than "
+                     "assuming no change"),
+            "gauges": skill,
+        }
+        path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+    return skill
+
+
 def write_manifest(root: Path) -> None:
     def listing(folder):
         return sorted(p.stem for p in (root / folder).glob("*.csv")) if (root / folder).exists() else []
@@ -202,6 +298,7 @@ def archive(payload: dict, root: Path) -> dict:
     }
     if any(changed.values()):
         write_manifest(root)
+    write_skill(root)
     return changed
 
 
@@ -215,6 +312,9 @@ def main() -> int:
     payload = json.loads(payload_path.read_text(encoding="utf-8"))
     changed = archive(payload, root)
     print("Archive: " + ", ".join(f"{n} {k}" for k, n in changed.items()) + " added or updated")
+    skill = score_forecasts(root)
+    trusted = sorted(g for g, s in skill.items() if s["trusted"])
+    print(f"Forecast skill: {len(trusted)}/{len(skill)} gauges trusted" + (f" ({', '.join(trusted)})" if trusted else ""))
     return 0
 
 

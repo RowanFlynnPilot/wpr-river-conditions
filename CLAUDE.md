@@ -270,7 +270,14 @@ The payload carries seven days of history; everything older lives as CSV on the 
 - `forecasts/YYYY-MM.csv` — one row per gauge per National Water Model run (first sighting wins), with the observed flow at the time. This is the raw material for checking how accurate the forecasts are.
 - `reservoirs/YYYY.csv` — one row per reservoir per day.
 - `snowpack/YYYY.csv` — one row per basin per analysis day (snow water equivalent and depth). There is no public "normal for this date" for snowpack, so this file is how the panel will eventually be able to say "more than last year".
+- `forecast-skill.json` — per-gauge forecast accuracy, rewritten by the archive step whenever the scores change (see "Forecast accuracy gate" below).
 - `manifest.json` — which files exist. Readable at `https://raw.githubusercontent.com/RowanFlynnPilot/wpr-river-conditions/data/manifest.json`.
+
+### Forecast accuracy gate
+
+`score_forecasts()` in `archive_history.py` compares every archived National Water Model forecast from the last 30 days with the reading the gauge gave when the forecast's horizon arrived, and scores "the flow stays as it is" for the same moments. A gauge's forecast is **trusted** only with at least 20 checked forecasts, a median error of 20% or less, and no more than 5 points worse than no-change. The scraper reads `forecast-skill.json` from the `data` branch (`fetch_forecast_skill()`) and sets `nwm_forecast.trusted`; the card line, the sparkline tail and the map tooltip all require it. Untrusted forecasts stay in the payload so the archive keeps scoring them, and a gauge earns its forecast back automatically if the model improves there. No score file means nothing is shown.
+
+**Why (2026-12-05):** the first two weeks of archive (376 checked forecasts) had the model at a 37% median error against 4% for no-change. It starts at the observed flow and drifts back to its own baseline, so cards said things like "Rising +32%" above "Forecast −23%". Only Eau Claire (5%) and Rothschild (17%) passed. Gauges with no live flow (Little Rib, Wolf at Shawano) cannot be scored, so their model line is hidden too. Don't remove the gate to "bring the forecasts back".
 
 About 300 KB of readings per month. Each run is one commit on `data`, so that branch's history grows quickly; it can be squashed at any time without losing data, since the files hold the full record. Nothing in the frontend reads the archive yet.
 

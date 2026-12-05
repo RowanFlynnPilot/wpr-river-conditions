@@ -1654,6 +1654,34 @@ def _nwm_summary(points: list[dict], current_flow) -> dict:
     }
 
 
+FORECAST_SKILL_URL = ("https://raw.githubusercontent.com/RowanFlynnPilot/wpr-river-conditions/"
+                      "data/forecast-skill.json")
+
+
+def fetch_forecast_skill() -> dict:
+    """
+    Per-gauge forecast accuracy, scored by archive_history.py from what the
+    gauges actually did. {} when unavailable, which hides every forecast:
+    two weeks of archive showed the raw model was worse than assuming no
+    change on most gauges, so a forecast has to earn its place.
+    """
+    data = fetch_json(FORECAST_SKILL_URL, timeout=15)
+    gauges = (data or {}).get("gauges") if isinstance(data, dict) else None
+    return gauges if isinstance(gauges, dict) else {}
+
+
+def apply_forecast_skill(forecast: dict | None, skill: dict | None) -> dict | None:
+    """Mark a forecast as trusted (shown) or not. The forecast itself stays
+    in the payload either way so the archive keeps scoring it."""
+    if not forecast:
+        return forecast
+    skill = skill or {}
+    forecast["trusted"] = bool(skill.get("trusted"))
+    if skill:
+        forecast["skill"] = {k: skill.get(k) for k in ("n", "model_err_pct", "persistence_err_pct")}
+    return forecast
+
+
 def carry_forward_nwm(prev_forecast: dict | None, current_flow,
                       max_age_h: int = 12) -> dict | None:
     """
@@ -3595,6 +3623,11 @@ def main():
     log.info("Loading last published payload (fallback source)...")
     published = fetch_published_gauges()
 
+    log.info("Loading forecast accuracy scores...")
+    forecast_skill = fetch_forecast_skill()
+    log.info(f"  {sum(1 for s in forecast_skill.values() if s.get('trusted'))}/{len(forecast_skill)} "
+             "gauges have a forecast accurate enough to show")
+
     log.info("Fetching upstream rain forecast...")
     upstream_rain = fetch_upstream_rain()
     if upstream_rain:
@@ -3713,7 +3746,7 @@ def main():
             "discontinued": gauge.get("discontinued", False),
             "nws_flood_category": nws_data.get("nws_flood_category"),
             "nws_forecast": nws_forecast,
-            "nwm_forecast": nwm_forecast,
+            "nwm_forecast": apply_forecast_skill(nwm_forecast, forecast_skill.get(gauge["id"])),
             "current": current,
             "history": history,
             "normal_flow": normal_flow,

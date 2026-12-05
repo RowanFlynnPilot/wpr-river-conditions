@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
@@ -141,6 +142,66 @@ class Archive(unittest.TestCase):
 
     def test_number_formatting(self):
         self.assertEqual([a._num(v) for v in (936.0, 13.79, 0, None, 6.6)], ["936", "13.79", "0", "", "6.6"])
+
+
+class ForecastSkill(unittest.TestCase):
+    """Each case archives forecasts made every two hours, then the readings
+    that arrived four hours after each one."""
+
+    NOW = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def run_case(self, n, start_flow, forecast_pct, actual_flow, days_ago=1):
+        base = self.NOW - timedelta(days=days_ago, hours=2 * n)
+        for i in range(n):
+            made = base + timedelta(hours=2 * i)
+            forecast = {"issued": made.isoformat(), "next24h_pct": forecast_pct, "horizon_h": 4,
+                        "baseline": "observed"}
+            a.archive(payload(forecast=forecast, flow=start_flow, generated_at=made.isoformat(),
+                              history=[point((made + timedelta(hours=4)).isoformat(), flow=actual_flow)]),
+                      self.root)
+        return a.score_forecasts(self.root, self.NOW).get("05398000")
+
+    def test_accurate_forecast_is_trusted(self):
+        # Forecast 110, river went to 108; "no change" would have said 100.
+        skill = self.run_case(24, 100.0, 10, 108.0)
+        self.assertEqual((skill["n"], skill["trusted"]), (24, True))
+        self.assertEqual((skill["model_err_pct"], skill["persistence_err_pct"]), (1.9, 7.4))
+
+    def test_forecast_worse_than_no_change_is_not_trusted(self):
+        # Forecast a 40% drop that never came: the pattern seen on most gauges.
+        skill = self.run_case(24, 100.0, -40, 101.0)
+        self.assertFalse(skill["trusted"])
+        self.assertEqual((skill["model_err_pct"], skill["persistence_err_pct"]), (40.6, 1.0))
+
+    def test_close_to_no_change_but_inaccurate_is_not_trusted(self):
+        # Both miss a big rise by about half: beating a bad baseline is not enough.
+        self.assertFalse(self.run_case(24, 100.0, 5, 200.0)["trusted"])
+
+    def test_too_few_checks_is_not_trusted(self):
+        skill = self.run_case(a.SKILL_MIN_SAMPLES - 1, 100.0, 10, 108.0)
+        self.assertFalse(skill["trusted"])
+
+    def test_old_forecasts_drop_out_of_the_window(self):
+        self.assertIsNone(self.run_case(24, 100.0, 10, 108.0, days_ago=a.SKILL_WINDOW_DAYS + 3))
+
+    def test_forecast_whose_horizon_has_not_arrived_is_not_scored(self):
+        forecast = {"issued": "2026-12-05T10:00:00Z", "next24h_pct": 10, "horizon_h": 16, "baseline": "observed"}
+        a.archive(payload(forecast=forecast, generated_at="2026-12-05T10:00:00+00:00"), self.root)
+        self.assertEqual(a.score_forecasts(self.root, self.NOW), {})
+
+    def test_skill_file_is_only_rewritten_when_scores_change(self):
+        self.run_case(24, 100.0, 10, 108.0)
+        path = self.root / "forecast-skill.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        self.assertTrue(doc["gauges"]["05398000"]["trusted"])
+        before = path.read_bytes()
+        a.write_skill(self.root, self.NOW + timedelta(minutes=30))
+        self.assertEqual(path.read_bytes(), before)
 
 
 if __name__ == "__main__":

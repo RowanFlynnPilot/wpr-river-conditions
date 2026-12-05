@@ -427,6 +427,28 @@ class Narrative(unittest.TestCase):
         self.assertEqual(summary, ["All gauges showing stable flows — consistent conditions."])
 
 
+class ForecastSkillGate(unittest.TestCase):
+    def test_forecast_is_hidden_until_it_has_a_passing_score(self):
+        self.assertFalse(f.apply_forecast_skill({"next24h_pct": -40}, None)["trusted"])
+        self.assertFalse(f.apply_forecast_skill({"next24h_pct": -40}, {"n": 30, "trusted": False})["trusted"])
+
+    def test_trusted_forecast_carries_its_score(self):
+        out = f.apply_forecast_skill({"next24h_pct": 5},
+                                     {"n": 28, "model_err_pct": 4.8, "persistence_err_pct": 3.6, "trusted": True})
+        self.assertTrue(out["trusted"])
+        self.assertEqual(out["skill"], {"n": 28, "model_err_pct": 4.8, "persistence_err_pct": 3.6})
+
+    def test_no_forecast_stays_none(self):
+        self.assertIsNone(f.apply_forecast_skill(None, {"trusted": True}))
+
+    def test_missing_or_malformed_score_file_hides_everything(self):
+        for body in (None, [], {"gauges": "oops"}, {}):
+            with mock.patch.object(f, "fetch_json", return_value=body):
+                self.assertEqual(f.fetch_forecast_skill(), {})
+        with mock.patch.object(f, "fetch_json", return_value={"gauges": {"05398000": {"trusted": True}}}):
+            self.assertEqual(f.fetch_forecast_skill(), {"05398000": {"trusted": True}})
+
+
 def week(high, low, rain=0.0, snow=0.0, days=7):
     return [{"date": f"2027-03-{10 + i:02d}", "high_f": high, "low_f": low, "rain_in": rain, "snow_in": snow}
             for i in range(days)]
