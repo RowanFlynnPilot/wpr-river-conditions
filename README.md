@@ -1,36 +1,24 @@
 # WPR River & Lake Conditions
 
-A real-time river, flood, and fishing conditions dashboard for central Wisconsin, built and maintained by [Wausau Pilot & Review](https://wausaupilotandreview.com).
+River levels, flood status, snowpack and fishing conditions for central Wisconsin, built and maintained by [Wausau Pilot & Review](https://wausaupilotandreview.com).
 
-**Live widget:** **https://rowanflynnpilot.github.io/wpr-river-conditions/**
+**Live widget:** https://rowanflynnpilot.github.io/wpr-river-conditions/
 
-The widget is embedded as an iframe on the WP&R website and updates every 30 minutes from official USGS, NWS, NOAA, USNO, and WVIC data sources.
+It is embedded on the WPR website as an iframe and rebuilt from public data several times a day.
 
----
+## What it shows
 
-## What it does
-
-Combines half a dozen public data feeds into a single, branded, mobile-friendly page covering:
-
-- **Real-time river levels** at 12 USGS stream gauges across the central Wisconsin corridor (Merrill → Wausau → Wisconsin Rapids, plus tributaries and destination trout streams)
-- **NWS flood thresholds** (action / minor / moderate / major) with auto-computed status badges and a "Current Status" hero headline
-- **NWS flood forecast crests** when active, showing predicted peak stage and timing
-- **Active NWS weather alerts** for Marathon County — flood, severe weather, winter storms, fire weather, wind, heat
-- **5 WVIC reservoirs** with current "feet below maximum" levels
-- **Interactive maps** — Marathon County overview with color-coded gauge pins, plus per-gauge boat-launch maps
-- **Fishing conditions** — barometric pressure, wind, UV, sunrise/sunset, moon phase, solunar feeding windows, day rating
-- **Lure picks** per gauge based on current water temp and month
-- **Auto-generated daily fishing summary** in AP editorial style
-- **5-day weather forecast**, recent observed precipitation, and a "Best day this week" picker
-- **"Share Your Catch"** community form so anglers can submit photos and reports
-
-Each gauge card includes a 7-day sparkline, current readings (gage height, streamflow, water temperature when available), water clarity estimate, recreation status (kayaking, tubing, paddling) when applicable, and links to the underlying USGS and NWS pages.
-
----
+- **A status headline over a river scene drawn from the data.** Water height is the gauge's level against its flood marks, wave speed follows flow, water colour follows flood status, and the sky follows the time of day in Wausau.
+- **Seventeen stream gauges** across eight counties (Langlade, Lincoln, Marathon, Oneida, Portage, Shawano, Taylor, Wood), each with level, flow, 24-hour trend, how today compares with normal for the date, and flood thresholds from the National Weather Service.
+- **History charts** on every gauge: seven days of two-hour readings, or 90 days and one year of daily values.
+- **Flow forecasts, where they have proved accurate.** National Water Model forecasts are scored against what each gauge then read, and shown only on gauges where they hold up.
+- **A regional map** with the river network, gauge status, reservoirs, boat launches, radar and a seven-day replay.
+- **Snowpack and spring melt:** the water held in the snow in each basin, and what the week's weather is likely to do to it.
+- **Reservoir and lake levels** from the Wisconsin Valley Improvement Company and NWS.
+- **Fishing conditions:** pressure, wind, sun and moon, feeding windows, in-season lure picks and a daily written summary.
+- **Weather alerts and forecast**, upstream rain, and U.S. Drought Monitor status.
 
 ## Embed it
-
-The widget is designed to be dropped into any WordPress post or HTML page as an iframe:
 
 ```html
 <iframe
@@ -42,159 +30,62 @@ The widget is designed to be dropped into any WordPress post or HTML page as an 
 ></iframe>
 ```
 
-The widget posts its own height to the parent window via `postMessage` so the iframe can auto-resize.
-
----
+Link straight to one river with `#gauge-<USGS id>`, for example `#gauge-05398000` for the Wisconsin River at Rothschild.
 
 ## How it works
 
 ```
-                                  every 30 min (cron)
-  ┌─────────────────────────────────────────────────────┐
-  │                                                     ▼
-┌─┴──────────────────┐    ┌─────────────────────┐    ┌──────────────┐
-│  GitHub Actions    │───▶│  scripts/           │───▶│  src/data/   │
-│  (cron + push)     │    │  fetch_data.py      │    │  river-data  │
-└────────────────────┘    │                     │    │  .json       │
-                          │  Fetches from:      │    └──────┬───────┘
-                          │  • USGS Water       │           │
-                          │  • NWS NWPS         │           ▼
-                          │  • NWS Alerts       │    ┌──────────────┐
-                          │  • Open-Meteo       │    │  Vite build  │
-                          │  • USNO             │    │  → dist/     │
-                          │  • WVIC (scrape)    │    └──────┬───────┘
-                          └─────────────────────┘           │
-                                                            ▼
-                                                    ┌──────────────┐
-                                                    │ GitHub Pages │
-                                                    └──────┬───────┘
-                                                           │
-                                              embedded iframe
-                                                           │
-                                                           ▼
-                                                ┌────────────────────┐
-                                                │ wausaupilotand     │
-                                                │ review.com         │
-                                                └────────────────────┘
+GitHub Actions ──▶ scripts/fetch_data.py ──▶ river-data.json ──▶ Vite build ──▶ GitHub Pages ──▶ iframe
+                          │
+                          └──▶ scripts/archive_history.py ──▶ `data` branch (history, forecast scores, alert log)
 ```
 
-The frontend is a small React + Vite SPA. There is no backend server — every 30 minutes a GitHub Action runs the Python scraper, regenerates `river-data.json`, builds the React app, and publishes the static bundle to GitHub Pages. The widget then fetches that JSON file on load.
+There is no server. A GitHub Action runs the Python scraper, rebuilds the static site and publishes it. The scraper and its helpers use only the Python standard library; the frontend is React and Vite, with Leaflet for the maps.
 
-The Python scraper is a single file (~1,800 lines) with no dependencies beyond the Python standard library. The React app's only third-party runtime dependency is [Leaflet](https://leafletjs.com/) for the maps.
-
----
+Long-term history lives as CSV on the repository's `data` branch. The browser reads a gauge's daily history from there when a reader opens a 90-day or one-year chart.
 
 ## Data sources
 
-| Source | Used for | Auth |
-|---|---|---|
-| [USGS Water Services](https://waterservices.usgs.gov/) | Stream gauge readings (height, flow, temp, precip) | None |
-| [NWS NWPS](https://water.noaa.gov/) | Flood thresholds, observed flood category, forecast crests | None |
-| [NWS Alerts API](https://api.weather.gov/) | Active weather alerts for Marathon County | None |
-| [WVIC](https://wvic.com/) | Reservoir levels (Rainbow, Willow, Spirit, Rice, Eau Pleine) | None (HTML scrape) |
-| [Open-Meteo](https://open-meteo.com/) | Weather forecast, pressure, wind, UV | None |
-| [U.S. Naval Observatory](https://aa.usno.navy.mil/) | Sunrise/sunset, moonrise/set/transit, moon phase | None |
-| [Web3Forms](https://web3forms.com/) | Share Your Catch form submissions | Public access key |
-| [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) | Pageview/session analytics | Public token |
+| Source | Used for |
+|---|---|
+| [USGS Water Data](https://api.waterdata.usgs.gov/) | Gauge readings, daily values, normals for the date |
+| [NWS National Water Prediction Service](https://water.noaa.gov/) | Flood thresholds and categories, crest forecasts, National Water Model flow forecasts, lake levels |
+| [NWS Alerts](https://api.weather.gov/) | Active weather alerts |
+| [NOAA National Snow Analysis](https://www.nohrsc.noaa.gov/nsa/) | Snow depth and snow water equivalent |
+| [WVIC](https://wvic.com/) | Reservoir levels, main-stem water temperature |
+| [Open-Meteo](https://open-meteo.com/) | Forecast weather, upstream rain |
+| [U.S. Drought Monitor](https://droughtmonitor.unl.edu/) | County drought status (NDMC, USDA, NOAA) |
+| [U.S. Naval Observatory](https://aa.usno.navy.mil/) | Sun and moon times |
+| [RainViewer](https://www.rainviewer.com/) | Radar layer on the map |
 
-All upstream data is provisional and subject to revision. The widget displays a disclaimer urging users to consult official sources for safety decisions.
-
----
+None needs a key. All readings are provisional. The widget is a guide, not a substitute for official warnings.
 
 ## Local development
 
-Requires **Node 20+** and **Python 3.10+**.
+Requires Node 20+ and Python 3.10+.
 
 ```bash
-# Install dependencies
 npm install
-
-# Pull fresh data (writes to src/data/river-data.json)
-python scripts/fetch_data.py
-
-# Start dev server (http://localhost:5173/wpr-river-conditions/)
-npm run dev
-
-# Production build → dist/
-npm run build
+python scripts/fetch_data.py     # writes src/data/river-data.json
+npm run dev                      # http://localhost:5173/wpr-river-conditions/
+npm run build                    # production build to dist/
 ```
 
-The Python scraper has no third-party dependencies — pure standard library. Anything more exotic would mean adding a `requirements.txt` and slowing the GitHub Action by ~30 seconds, so we've intentionally avoided it.
+Tests:
 
----
+```bash
+python -m unittest discover -s tests   # scraper, archive and alert engine
+npm test                               # frontend utilities
+```
 
 ## Deployment
 
-Deployment is fully automated:
+Pushing to `main` runs `.github/workflows/deploy.yml`, which fetches data, updates the archive, builds and publishes. The same workflow runs on a schedule. GitHub's scheduler is unreliable, so `infra/dispatch-worker/` holds a small Cloudflare Worker that can trigger it every 30 minutes instead; see its README.
 
-- **Pushes to `main`** trigger `Fetch Data & Deploy` (`.github/workflows/deploy.yml`) which runs the scraper, builds the app, and publishes to GitHub Pages.
-- **A cron schedule** runs the same workflow every 30 minutes (10:00–04:30 UTC daily) to refresh data even without code pushes.
+## More detail
 
-No manual deploy step.
+[`CLAUDE.md`](CLAUDE.md) is the working reference: every data source and its quirks, the gauge table, the archive layout, the forecast accuracy gate, the alert engine, sponsorship and analytics.
 
----
+## Contact
 
-## Project structure
-
-```
-wpr-river-conditions/
-├── .github/workflows/deploy.yml   # Cron + on-push deploy
-├── docs/
-│   └── sponsor-rate-card.md       # Sponsor pitch document
-├── public/
-│   ├── .nojekyll                  # Skip Jekyll on GH Pages
-│   └── data/
-│       ├── river-data.json        # Generated each cron run
-│       └── sponsor.json           # Sponsor config (drives sponsor strip)
-├── scripts/
-│   └── fetch_data.py              # The whole scraper
-├── src/
-│   ├── App.jsx                    # Top-level layout
-│   ├── index.css                  # All styles
-│   ├── main.jsx                   # React entry
-│   ├── assets/                    # Logo
-│   ├── components/                # 17 focused components
-│   ├── data/                      # Local copy of generated JSON (gitignored)
-│   └── utils/
-│       └── analytics.js           # Provider-agnostic event tracker
-├── CLAUDE.md                      # AI assistant instructions
-├── README.md                      # This file
-├── index.html                     # Vite entry
-├── package.json
-└── vite.config.js                 # base: '/wpr-river-conditions/'
-```
-
-For more granular documentation — the data schema, component responsibilities, sponsor workflow, analytics events — see [`CLAUDE.md`](CLAUDE.md).
-
----
-
-## Sponsorship
-
-The widget supports several sponsorship slot types (presenting sponsor, section sponsor, rotator, tip sponsor) wired through [`public/data/sponsor.json`](public/data/sponsor.json). When no active sponsor is configured, the strip displays a "Reach out" CTA that opens a pre-filled mailto.
-
-See [`docs/sponsor-rate-card.md`](docs/sponsor-rate-card.md) for the full pitch document: tiers, slot specs, suggested pricing, and the audience-snapshot template that gets populated after each month of Cloudflare analytics data.
-
-For sponsorship inquiries, contact **Rowan Flynn** at [rowan.flynn@wausaupilotandreview.com](mailto:rowan.flynn@wausaupilotandreview.com).
-
----
-
-## For other newsrooms
-
-If you run a local news outlet in another region and want to adapt this for your own area, the entire codebase is here. The bulk of the customization lives in two places:
-
-1. **`GAUGES` list** in [`scripts/fetch_data.py`](scripts/fetch_data.py) — add the USGS site numbers and NWS LIDs for gauges in your coverage area. USGS site numbers are 8-digit strings; NWS LIDs are 5-letter codes ending in your state's NWS letter.
-2. **`FISHING_REFERENCE` dict** in the same file — add species, tips, regulations, and access points per gauge.
-
-Branding (WPR logo, teal accent color, "Wausau Pilot & Review" text) is centralized in `src/assets/`, `src/index.css` (`:root` CSS variables), and `src/App.jsx` (chrome bar). A find-and-replace plus one logo swap covers the bulk of it.
-
-The architecture (Python scraper → JSON → static React → GitHub Pages, all free, no backend, no API keys) is genuinely the cheapest viable way to ship something like this — total ongoing cost is $0 plus whatever your domain costs.
-
----
-
-## Disclaimer
-
-Data shown on this widget is provisional and may be revised by the originating agencies. Do not use this widget as the sole basis for safety decisions. Always consult official NWS, USGS, and local emergency-management sources during flood events. Do not drive through flooded roads.
-
----
-
-*Built with care for the Central Wisconsin community. Last reviewed: May 2026.*
+Wausau Pilot & Review · 715-301-5539

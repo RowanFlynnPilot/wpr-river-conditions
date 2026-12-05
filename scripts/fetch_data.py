@@ -2883,7 +2883,7 @@ LURE_DATABASE = {
         {"lure": "Shad Rap crankbait (size 5)", "months": [5, 6, 7, 8, 9], "temp_range": [55, 75], "why": "Cover water and find active fish on drop-offs"},
         {"lure": "Jig + nightcrawler harness", "months": [6, 7, 8], "temp_range": [65, 80], "why": "Slow troll over sandbars in summer warmth"},
         {"lure": "Glow jig (night fishing)", "months": [6, 7, 8, 9], "temp_range": [60, 80], "why": "After-dark peak below dam tailwaters"},
-        {"lure": "Jigging spoon + minnow head", "months": [12, 1, 2], "temp_range": [32, 40], "why": "Through the ice on flowages and backwaters — never on river current"},
+        {"lure": "Jigging spoon + minnow head", "months": [12, 1, 2], "temp_range": [32, 40], "why": "Once flowages and backwaters have safe ice (4 in. of clear ice), never on river current. Until then, fish it slow and deep from open water"},
     ],
     "Smallmouth Bass": [
         {"lure": "Tube jig (green pumpkin)", "months": [5, 6, 7, 8, 9, 10], "temp_range": [55, 80], "why": "Rocky-bank standby — drag it slowly"},
