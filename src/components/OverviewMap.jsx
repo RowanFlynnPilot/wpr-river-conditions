@@ -53,10 +53,10 @@ function gaugeTipHtml(gauge) {
   const trend = computeTrend(gauge.history);
   const trendStr = trend ? ` · ${TREND_ARROWS[trend.dir]} ${trendText(trend)}` : '';
 
-  // National Water Model outlook, when the payload carries one.
+  // National Water Model outlook, only where it has proved accurate.
   const nwm = gauge.nwm_forecast;
   let fcstLine = '';
-  if (nwm?.next24h_pct != null) {
+  if (nwm?.trusted && nwm.next24h_pct != null) {
     const arrow = TREND_ARROWS[nwm.class] || '→';
     const text = nwm.class === 'steady'
       ? 'holding steady'

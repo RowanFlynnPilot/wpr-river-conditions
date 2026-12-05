@@ -242,13 +242,19 @@ export default function GaugeCard({ gauge, statusUnknown = false }) {
             </div>
           )}
 
-          {gauge.nwm_forecast?.next24h_pct != null && (() => {
+          {/* Shown only where the forecast has held up against the gauge
+              (nwm_forecast.trusted, scored from the archive). */}
+          {gauge.nwm_forecast?.trusted && gauge.nwm_forecast.next24h_pct != null && (() => {
             const f = gauge.nwm_forecast;
             const dir = f.class || 'steady';
             const tip = `NOAA National Water Model flow forecast${
               f.issued ? `, issued ${formatCrestTime(f.issued)}` : ''
             }${f.carried_forward ? ` — latest run available (${f.age_h}h old)` : ''}${
               f.baseline === 'model' ? ' (vs. the model’s own current estimate)' : ''
+            }${
+              f.skill?.model_err_pct != null
+                ? `. Over the past month its forecasts here were typically within ${Math.round(f.skill.model_err_pct)}% of the reading.`
+                : ''
             }`;
             return (
               <div className={`gauge-card__nwm gauge-card__nwm--${dir}`} title={tip}>
@@ -344,8 +350,8 @@ export default function GaugeCard({ gauge, statusUnknown = false }) {
             const vals = history.map((h) => h[sparkKey]).filter((v) => v != null);
             if (vals.length < 2) return null;
             // NWM forecast tail (flow plots only — the forecast is cfs).
-            const fcst = hasFlow
-              ? (gauge.nwm_forecast?.points || []).map((p) => p.cfs)
+            const fcst = hasFlow && gauge.nwm_forecast?.trusted
+              ? (gauge.nwm_forecast.points || []).map((p) => p.cfs)
               : [];
             const sparkLabel = hasFlow
               ? (fcst.length ? '7-day flow + 3-day outlook' : '7-day flow trend')
@@ -418,7 +424,7 @@ export default function GaugeCard({ gauge, statusUnknown = false }) {
       ) : (
         <div className="gauge-card__reading gauge-card__reading--na">
           <div className="gauge-card__reading-value" style={{ color: 'var(--wpr-ink-muted)', fontSize: '1rem' }}>No current data</div>
-          {gauge.nwm_forecast?.next24h_pct != null && (
+          {gauge.nwm_forecast?.trusted && gauge.nwm_forecast.next24h_pct != null && (
             <div className={`gauge-card__nwm gauge-card__nwm--${gauge.nwm_forecast.class || 'steady'}`}
               title="NOAA National Water Model estimate — no live gauge here">
               <span className="gauge-card__nwm-label">Model</span>
