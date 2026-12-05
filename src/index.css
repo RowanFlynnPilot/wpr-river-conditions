@@ -13,7 +13,7 @@
   --wpr-cream-dark: #ebe4d8;
   --wpr-ink: #1c1917;
   --wpr-ink-light: #44403c;
-  --wpr-ink-muted: #78716c;
+  --wpr-ink-muted: #6b645f; /* 5.1:1 on cream, 4.6:1 on the darker cream */
   --wpr-rule: #d6d0c4;
 
   /* Semantic accent (overridable by sponsor theme — see SponsorStrip).
@@ -4214,4 +4214,33 @@ body {
   font-family: var(--font-body);
   font-size: 0.78rem;
   color: var(--wpr-ink-muted);
+}
+
+/* ==========================================================================
+   Touch targets and the phone layout
+   ========================================================================== */
+
+/* The river name is the button, but the whole row takes the tap. */
+.glance__row { position: relative; }
+.glance__name-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Same look, a 42px target instead of 22px. */
+.gauge-card__toggle {
+  padding: 10px 0;
+  margin-top: -10px;
+  margin-bottom: calc(var(--space-md) - 10px);
+}
+.gauge-card:not(.gauge-card--open) .gauge-card__toggle {
+  margin-bottom: calc(var(--space-sm) - 10px);
+}
+
+/* On a phone the compact cards already are the at-a-glance list, one per
+   row with a sparkline; showing the table above them listed every river
+   twice and cost a full screen of scrolling. */
+@media (max-width: 560px) {
+  .glance { display: none; }
 }

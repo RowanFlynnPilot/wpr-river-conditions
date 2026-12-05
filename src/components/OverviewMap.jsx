@@ -134,6 +134,10 @@ export default function OverviewMap({
   const statusCounts = useMemo(() => {
     const counts = {};
     for (const g of validGauges) {
+      // A gauge with no reading has no status to count (Little Rib is
+      // discontinued; the scraper still labels it "normal").
+      const cur = g.current || {};
+      if (cur.gage_height_ft == null && cur.streamflow_cfs == null) continue;
       const key = STATUS_COLORS[g.flood_status] ? g.flood_status : 'normal';
       counts[key] = (counts[key] || 0) + 1;
     }
