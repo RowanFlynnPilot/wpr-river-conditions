@@ -1834,63 +1834,6 @@ body {
 }
 
 /* ==========================================================================
-   Hero Status Strip
-   ========================================================================== */
-
-.hero-status {
-  margin: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  border-radius: var(--radius-lg);
-  border-left: 6px solid var(--status-normal);
-  background: var(--status-normal-bg);
-  color: var(--wpr-ink);
-}
-
-.hero-status--action   { border-left-color: var(--status-action);   background: var(--status-action-bg); }
-.hero-status--minor    { border-left-color: var(--status-minor);    background: var(--status-minor-bg); }
-.hero-status--moderate { border-left-color: var(--status-moderate); background: var(--status-moderate-bg); }
-.hero-status--major    { border-left-color: var(--status-major);    background: var(--status-major-bg); }
-
-.hero-status__label {
-  font-family: var(--font-body);
-  font-size: 0.7rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--wpr-ink-muted);
-  margin-bottom: var(--space-xs);
-}
-
-.hero-status__headline {
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.15;
-  color: var(--wpr-ink);
-  margin: 0; /* it's the page h1 — suppress UA heading margins */
-}
-
-.hero-status--major .hero-status__headline,
-.hero-status--moderate .hero-status__headline { color: var(--status-major); }
-.hero-status--minor .hero-status__headline    { color: var(--status-minor-text); }
-.hero-status--action .hero-status__headline   { color: var(--status-action-text); }
-.hero-status--normal .hero-status__headline   { color: var(--status-normal-text); }
-
-/* Data too old to claim any status: neutral, never green. */
-.hero-status--unknown {
-  border-left-color: var(--wpr-ink-muted);
-  background: var(--wpr-cream-dark);
-}
-.hero-status--unknown .hero-status__headline { color: var(--wpr-ink); }
-.hero-status--unknown a { color: var(--accent); font-weight: 600; }
-
-.hero-status__detail {
-  font-family: var(--font-body);
-  font-size: 0.95rem;
-  color: var(--wpr-ink-light);
-  margin-top: var(--space-xs);
-}
-
-/* ==========================================================================
    Skeleton Loading
    ========================================================================== */
 
@@ -3595,4 +3538,519 @@ body {
   .snowpack__day-precip {
     font-size: 0.6rem;
   }
+}
+
+/* ==========================================================================
+   Hero: status headline over a river scene drawn from the data
+   ========================================================================== */
+
+.hero {
+  /* Scene geometry, shared by the text (which reserves the room) and the
+     scene (which draws in it). --range is the height of the gauge staff,
+     zero to just past major flood stage; --floor is the water left at a
+     stage of zero; the far bank sits a little above action stage. */
+  --range: 76px;
+  --floor: 24px;
+  --tree-h: 30px;
+  --bank-line: calc(var(--floor) + var(--range) * 0.62);
+  position: relative;
+  margin: var(--space-md);
+  border: 1px solid var(--wpr-rule);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--wpr-ink);
+}
+
+.hero__text {
+  position: relative;
+  z-index: 2;
+  max-width: 31rem;
+  /* Whatever the headline wraps to, the treeline starts below it. */
+  padding: var(--space-lg) var(--space-lg) calc(var(--bank-line) + var(--tree-h) + 10px);
+}
+
+.hero__headline {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  margin: 0; /* the page h1 */
+  text-wrap: balance;
+}
+
+.hero--normal .hero__headline   { color: var(--status-normal-text); }
+.hero--action .hero__headline   { color: var(--status-action-text); }
+.hero--minor .hero__headline    { color: var(--status-minor-text); }
+.hero--moderate .hero__headline,
+.hero--major .hero__headline    { color: var(--status-major); }
+
+.hero__detail {
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  line-height: 1.4;
+  color: var(--wpr-ink-light);
+  margin: 6px 0 0;
+  text-wrap: pretty;
+}
+
+.hero__detail a {
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+.hero__reading {
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  color: var(--wpr-ink-light);
+  margin: 10px 0 0;
+}
+
+.hero__reading strong {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--wpr-ink);
+}
+
+/* Night: the sky goes dark, so the words go light. */
+.hero--night { color: #f3efe4; border-color: #1d3246; }
+.hero--night .hero__detail,
+.hero--night .hero__reading { color: #d3dbe0; }
+.hero--night .hero__reading strong { color: #f3efe4; }
+.hero--night.hero--normal .hero__headline   { color: #a7e3bd; }
+.hero--night.hero--action .hero__headline   { color: #f2d77c; }
+.hero--night.hero--minor .hero__headline    { color: #f7b27d; }
+.hero--night.hero--moderate .hero__headline,
+.hero--night.hero--major .hero__headline    { color: #f79a93; }
+.hero--night.hero--unknown .hero__headline  { color: #f3efe4; }
+
+/* ── The scene ──────────────────────────────────────────────────────────
+   Everything hangs off the bottom edge, on the geometry set on .hero.
+   --level (0-1) and the staff marks come from the component. */
+.river-scene {
+  --staff-right: 9%;
+  --sky-top: #d6e8ee;
+  --sky-low: #f4efe1;
+  --tree: #2c4f45;
+  --hill: #a9c4bd;
+  --bank: #6f8a5c;
+  --water-crest: #58a8a5;
+  --water-top: #3a8e8d;
+  --water-deep: #0c5357;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.river-scene--dawn { --sky-top: #e9cfd0; --sky-low: #f8e7cf; --tree: #33484a; --hill: #c3b7b6; }
+.river-scene--dusk { --sky-top: #cdbfd6; --sky-low: #f6d9bd; --tree: #2f3f47; --hill: #b9a9b4; }
+.river-scene--night {
+  --sky-top: #0d1828; --sky-low: #223a4f; --tree: #08121b; --hill: #17293a; --bank: #1c2f2a;
+  --water-crest: #2f6f78; --water-top: #1d525c; --water-deep: #062a33;
+}
+
+/* Flood water carries silt: it turns from clear teal to brown, then red. */
+.river-scene--action   { --water-crest: #b3a45c; --water-top: #94853f; --water-deep: #5e5120; }
+.river-scene--minor    { --water-crest: #c48a55; --water-top: #a8693a; --water-deep: #6d3d18; }
+.river-scene--moderate,
+.river-scene--major    { --water-crest: #c06a5a; --water-top: #a04a3c; --water-deep: #64211a; }
+.river-scene--unknown  { filter: grayscale(1) contrast(0.9); }
+
+.river-scene--snow { --bank: #eef2f1; --hill: #dfe8e8; }
+.river-scene--snow.river-scene--night { --bank: #56697a; --hill: #2a4156; }
+
+.river-scene__sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--sky-top), var(--sky-low) 62%);
+}
+
+.river-scene--night .river-scene__sky {
+  background:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 27% 9%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 44% 24%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 58% 12%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 69% 30%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 91% 15%, #fff 50%, transparent 51%),
+    linear-gradient(var(--sky-top), var(--sky-low) 62%);
+}
+
+.river-scene__sun {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  background: #f7d98a;
+  box-shadow: 0 0 22px 10px rgba(247, 217, 138, 0.45);
+}
+
+.river-scene--dawn .river-scene__sun,
+.river-scene--dusk .river-scene__sun {
+  background: #f4b183;
+  box-shadow: 0 0 26px 12px rgba(244, 177, 131, 0.5);
+}
+
+.river-scene__moon {
+  position: absolute;
+  left: 76%;
+  top: 14%;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  box-shadow: inset -6px -2px 0 0 #efe9d6;
+}
+
+.river-scene__hills,
+.river-scene__trees {
+  position: absolute;
+  left: 0;
+  right: 0;
+  -webkit-mask-repeat: repeat-x;
+  mask-repeat: repeat-x;
+}
+
+.river-scene__hills {
+  bottom: calc(var(--bank-line) - 2px);
+  height: 54px;
+  background: var(--hill);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 50' preserveAspectRatio='none'%3E%3Cpath d='M0 50V30Q75 4 150 24T300 20T450 32T600 30V50Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 50' preserveAspectRatio='none'%3E%3Cpath d='M0 50V30Q75 4 150 24T300 20T450 32T600 30V50Z'/%3E%3C/svg%3E");
+  -webkit-mask-size: 600px 54px;
+  mask-size: 600px 54px;
+}
+
+.river-scene__trees {
+  bottom: calc(var(--bank-line) - 2px);
+  height: var(--tree-h);
+  background: var(--tree);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 40' preserveAspectRatio='none'%3E%3Cpath d='M-12.6 40L-9.3 27.4L-10.7 27.4L-6.0 13.8L-1.3 27.4L-2.7 27.4L0.6 40ZM2.2 40L5.2 29.7L3.9 29.7L8.2 18.6L12.6 29.7L11.2 29.7L14.3 40ZM14.2 40L17.2 29.9L15.9 29.9L20.1 18.9L24.4 29.9L23.1 29.9L26.1 40ZM22.5 40L26.0 26.4L24.4 26.4L29.4 11.8L34.4 26.4L32.9 26.4L36.4 40ZM30.6 40L34.9 26.5L33.0 26.5L39.2 11.9L45.3 26.5L43.5 26.5L47.8 40ZM42.1 40L45.6 28.4L44.1 28.4L49.1 15.8L54.2 28.4L52.7 28.4L56.2 40ZM57.3 40L61.5 25.1L59.7 25.1L65.7 9.0L71.8 25.1L69.9 25.1L74.1 40ZM76.1 40L79.3 30.0L77.9 30.0L82.5 19.1L87.2 30.0L85.8 30.0L89.0 40ZM88.2 40L91.0 29.1L89.8 29.1L93.9 17.3L97.9 29.1L96.7 29.1L99.5 40ZM96.3 40L100.8 23.0L98.8 23.0L105.3 4.5L111.8 23.0L109.8 23.0L114.4 40ZM110.3 40L114.6 24.6L112.7 24.6L119.0 7.9L125.2 24.6L123.3 24.6L127.6 40ZM127.2 40L129.8 29.8L128.6 29.8L132.4 18.8L136.1 29.8L135.0 29.8L137.5 40ZM134.0 40L138.5 24.2L136.5 24.2L143.0 7.1L149.5 24.2L147.5 24.2L152.0 40ZM145.9 40L150.2 25.1L148.3 25.1L154.5 8.9L160.7 25.1L158.8 25.1L163.1 40ZM155.5 40L160.7 23.2L158.4 23.2L165.9 4.9L173.4 23.2L171.1 23.2L176.3 40ZM168.2 40L172.5 25.2L170.6 25.2L176.9 9.1L183.1 25.2L181.2 25.2L185.6 40ZM184.0 40L188.4 23.7L186.5 23.7L192.9 6.1L199.3 23.7L197.3 23.7L201.8 40ZM203.6 40L206.7 29.3L205.3 29.3L209.7 17.8L214.1 29.3L212.8 29.3L215.8 40ZM218.4 40L221.6 29.0L220.2 29.0L224.8 17.1L229.4 29.0L228.0 29.0L231.2 40ZM0 38H220V40H0Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 40' preserveAspectRatio='none'%3E%3Cpath d='M-12.6 40L-9.3 27.4L-10.7 27.4L-6.0 13.8L-1.3 27.4L-2.7 27.4L0.6 40ZM2.2 40L5.2 29.7L3.9 29.7L8.2 18.6L12.6 29.7L11.2 29.7L14.3 40ZM14.2 40L17.2 29.9L15.9 29.9L20.1 18.9L24.4 29.9L23.1 29.9L26.1 40ZM22.5 40L26.0 26.4L24.4 26.4L29.4 11.8L34.4 26.4L32.9 26.4L36.4 40ZM30.6 40L34.9 26.5L33.0 26.5L39.2 11.9L45.3 26.5L43.5 26.5L47.8 40ZM42.1 40L45.6 28.4L44.1 28.4L49.1 15.8L54.2 28.4L52.7 28.4L56.2 40ZM57.3 40L61.5 25.1L59.7 25.1L65.7 9.0L71.8 25.1L69.9 25.1L74.1 40ZM76.1 40L79.3 30.0L77.9 30.0L82.5 19.1L87.2 30.0L85.8 30.0L89.0 40ZM88.2 40L91.0 29.1L89.8 29.1L93.9 17.3L97.9 29.1L96.7 29.1L99.5 40ZM96.3 40L100.8 23.0L98.8 23.0L105.3 4.5L111.8 23.0L109.8 23.0L114.4 40ZM110.3 40L114.6 24.6L112.7 24.6L119.0 7.9L125.2 24.6L123.3 24.6L127.6 40ZM127.2 40L129.8 29.8L128.6 29.8L132.4 18.8L136.1 29.8L135.0 29.8L137.5 40ZM134.0 40L138.5 24.2L136.5 24.2L143.0 7.1L149.5 24.2L147.5 24.2L152.0 40ZM145.9 40L150.2 25.1L148.3 25.1L154.5 8.9L160.7 25.1L158.8 25.1L163.1 40ZM155.5 40L160.7 23.2L158.4 23.2L165.9 4.9L173.4 23.2L171.1 23.2L176.3 40ZM168.2 40L172.5 25.2L170.6 25.2L176.9 9.1L183.1 25.2L181.2 25.2L185.6 40ZM184.0 40L188.4 23.7L186.5 23.7L192.9 6.1L199.3 23.7L197.3 23.7L201.8 40ZM203.6 40L206.7 29.3L205.3 29.3L209.7 17.8L214.1 29.3L212.8 29.3L215.8 40ZM218.4 40L221.6 29.0L220.2 29.0L224.8 17.1L229.4 29.0L228.0 29.0L231.2 40ZM0 38H220V40H0Z'/%3E%3C/svg%3E");
+  -webkit-mask-size: 165px var(--tree-h);
+  mask-size: 165px var(--tree-h);
+}
+
+.river-scene__bank {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--bank-line);
+  background: linear-gradient(var(--bank), color-mix(in srgb, var(--bank) 70%, #3b2f20));
+}
+
+/* Staff gauge: a white board with tick marks, standing in the water. */
+.river-scene__staff {
+  position: absolute;
+  right: var(--staff-right);
+  bottom: var(--floor);
+  width: 12px;
+  height: calc(var(--range) + 8px);
+  /* No z-index here: the board sits behind the water (so its submerged
+     part shows through) while the marks stay in front of it. */
+}
+
+.river-scene__staff-board {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(to top, #1c1917 0 1px, transparent 1px 8px) left / 6px 100% no-repeat,
+    #f6f3ea;
+  border: 1px solid #1c1917;
+  border-radius: 1px;
+  z-index: 1;
+}
+
+.river-scene__mark {
+  position: absolute;
+  right: -5px;
+  width: 22px;
+  height: 2px;
+  z-index: 4;
+}
+
+.river-scene__mark--action { bottom: calc(var(--mark-action) * var(--range)); background: var(--status-action); }
+.river-scene__mark--flood  { bottom: calc(var(--mark-flood) * var(--range));  background: var(--status-minor); }
+
+/* Flood label sits above its line and action below, so two close
+   thresholds (Big Rib: 7 and 10 ft) never print on top of each other. */
+.river-scene__mark--flood span  { bottom: -1px; }
+.river-scene__mark--action span { top: -1px; }
+
+.river-scene__mark span {
+  position: absolute;
+  right: 26px;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 0.66rem;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: rgba(246, 243, 234, 0.92);
+  color: var(--wpr-ink);
+}
+
+/* Water: one block that slides up to its level. Its top edge is the wave. */
+.river-scene__water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--floor) + var(--range) + 11px);
+  transform: translateY(calc((1 - var(--level)) * var(--range)));
+  z-index: 3;
+}
+
+.river-scene__wave {
+  position: absolute;
+  top: 0;
+  left: -240px;
+  width: calc(100% + 240px);
+  height: 12px;
+  background: var(--water-crest);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6Q30 0 60 6T120 6T180 6T240 6V12H0Z'/%3E%3C/svg%3E") repeat-x 0 0 / 240px 12px;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 12' preserveAspectRatio='none'%3E%3Cpath d='M0 6Q30 0 60 6T120 6T180 6T240 6V12H0Z'/%3E%3C/svg%3E") repeat-x 0 0 / 240px 12px;
+}
+
+.river-scene__wave--back {
+  top: -4px;
+  opacity: 0.55;
+  -webkit-mask-position: 120px 0;
+  mask-position: 120px 0;
+}
+
+.river-scene__wave--front { background: var(--water-top); top: 1px; }
+
+.river-scene__body {
+  position: absolute;
+  inset: 12px 0 0;
+  background: linear-gradient(var(--water-top), var(--water-deep));
+  opacity: 0.93;
+}
+
+.river-scene__reading {
+  position: absolute;
+  right: calc(var(--staff-right) + 118px);
+  top: -30px;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  line-height: 1;
+  white-space: nowrap;
+  padding: 5px 8px;
+  border-radius: 3px;
+  background: #1c1917;
+  color: #f6f3ea;
+}
+
+.river-scene__reading strong {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Leader from the tag to the water surface. */
+.river-scene__reading::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 9px;
+  background: #1c1917;
+}
+
+/* Flood colours at night: same hue, less glare. */
+.river-scene--night:is(.river-scene--action, .river-scene--minor, .river-scene--moderate, .river-scene--major) .river-scene__water {
+  filter: brightness(0.62);
+}
+.river-scene--night .river-scene__reading { filter: none; background: #f6f3ea; color: #1c1917; }
+.river-scene--night .river-scene__reading::after { background: #f6f3ea; }
+
+/* Rain or snow from today's forecast. */
+.river-scene__fall {
+  position: absolute;
+  inset: -64px 0 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.river-scene__fall--rain {
+  background: linear-gradient(100deg, transparent 49%, #fff 49.5% 50.5%, transparent 51%) 0 0 / 38px 64px;
+  opacity: 0.32;
+}
+
+.river-scene__fall--snow {
+  background:
+    radial-gradient(2px 2px at 20% 30%, #fff 50%, transparent 52%) 0 0 / 64px 64px,
+    radial-gradient(1.5px 1.5px at 70% 60%, #fff 50%, transparent 52%) 0 0 / 64px 64px,
+    radial-gradient(2.5px 2.5px at 45% 85%, #fff 50%, transparent 52%) 0 0 / 64px 64px;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .river-scene__water {
+    animation: river-rise 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .river-scene__wave--front { animation: river-drift var(--wave-s) linear infinite; }
+  .river-scene__wave--back  { animation: river-drift calc(var(--wave-s) * 1.7) linear infinite; }
+  .river-scene__reading     { animation: river-tag 0.5s ease-out 1.3s both; }
+  .river-scene__fall--rain  { animation: river-fall 0.55s linear infinite; }
+  .river-scene__fall--snow  { animation: river-fall 7s linear infinite; }
+  .river-scene--unknown * { animation: none; }
+}
+
+@keyframes river-rise {
+  from { transform: translateY(calc(var(--range) + 4px)); }
+}
+
+@keyframes river-drift {
+  to { transform: translateX(240px); }
+}
+
+@keyframes river-tag {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+@keyframes river-fall {
+  to { transform: translateY(64px); }
+}
+
+@media (max-width: 560px) {
+  .hero { margin: var(--space-sm); }
+  .hero__text { padding-left: var(--space-md); padding-right: var(--space-md); padding-top: var(--space-md); }
+  .river-scene { --staff-right: 7%; }
+  /* The words run the full width here, so the sun drops to the horizon
+     and rises from behind the hills instead of sitting among them. */
+  .river-scene__sun {
+    top: auto !important;
+    bottom: calc(var(--bank-line) + 6px);
+  }
+  .river-scene__moon { display: none; }
+  .river-scene__reading { right: calc(var(--staff-right) + 104px); }
+}
+
+/* ==========================================================================
+   Gauge cards: compact by default, opening in place
+   ========================================================================== */
+
+.gauges-grid {
+  columns: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  align-items: start;
+  gap: var(--space-md) var(--space-lg);
+}
+
+.gauges-grid .gauge-card { margin-bottom: 0; }
+
+.section-header__action {
+  margin-left: auto;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-dark);
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.section-header__action:hover { color: var(--wpr-ink); }
+
+.gauge-card__toggle {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gauge-card__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.gauge-card__toggle-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.gauge-card__chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--wpr-ink-muted);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gauge-card__toggle:hover .gauge-card__chevron { color: var(--accent-dark); }
+.gauge-card--open .gauge-card__chevron { transform: rotate(180deg); }
+
+.gauge-card__summary {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.gauge-card__summary > .gauge-card__readings { flex: 1; min-width: 0; }
+
+/* The week at a glance, on the closed card only. */
+.gauge-card__mini {
+  width: 96px;
+  height: 30px;
+  flex-shrink: 0;
+  transition: opacity 0.2s ease;
+}
+
+.gauge-card__mini svg { width: 100%; height: 100%; display: block; }
+.gauge-card--open .gauge-card__mini { opacity: 0; }
+
+.gauge-card:not(.gauge-card--open) .gauge-card__description,
+.gauge-card:not(.gauge-card--open) .gauge-card__temp-context,
+.gauge-card:not(.gauge-card--open) .gauge-card__reading-source { display: none; }
+
+.gauge-card:not(.gauge-card--open) .gauge-card__toggle { margin-bottom: var(--space-sm); }
+.gauge-card:not(.gauge-card--open) .gauge-card__reading-value { font-size: 1.2rem; }
+.gauge-card:not(.gauge-card--open) { padding-top: var(--space-md); padding-bottom: var(--space-md); }
+
+.gauge-card__details {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.4s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.4s;
+}
+
+.gauge-card--open .gauge-card__details {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.gauge-card__details-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gauge-card__details,
+  .gauge-card__chevron { transition: none; }
 }

@@ -93,6 +93,17 @@ export default function App() {
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState(initialFilter);
   const [selectedGaugeId, setSelectedGaugeId] = useState(null);
+  // Which gauge cards are open. Cards start compact so the page fits the
+  // 900px embed; anything at action stage or above opens itself (below).
+  const [openGauges, setOpenGauges] = useState(() => new Set());
+  const toggleGauge = useCallback((id) => {
+    setOpenGauges((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
   const [, setClockTick] = useState(0); // re-renders relative timestamps
   const gaugeRefs = useRef({});
   const lastFetchRef = useRef(0);
@@ -176,6 +187,18 @@ export default function App() {
 
   const reportingGauges = useMemo(() => sortedGauges.filter(hasData), [sortedGauges]);
 
+  // A gauge at action stage or above opens its own card, once: if the
+  // reader closes it, a later data refresh doesn't force it back open.
+  const autoOpened = useRef(new Set());
+  useEffect(() => {
+    const fresh = reportingGauges
+      .filter((g) => g.flood_status && g.flood_status !== 'normal' && !autoOpened.current.has(g.id))
+      .map((g) => g.id);
+    if (fresh.length === 0) return;
+    fresh.forEach((id) => autoOpened.current.add(id));
+    setOpenGauges((prev) => new Set([...prev, ...fresh]));
+  }, [reportingGauges]);
+
   const filteredGauges = useMemo(
     () => sortedGauges.filter(FILTER_PREDICATES[filter] || FILTER_PREDICATES.all),
     [sortedGauges, filter]
@@ -198,6 +221,7 @@ export default function App() {
   const scrollToGauge = useCallback((gaugeId) => {
     // Selection is shared with the overview map (halo + pan).
     setSelectedGaugeId(gaugeId);
+    setOpenGauges((prev) => (prev.has(gaugeId) ? prev : new Set(prev).add(gaugeId)));
     const doScroll = () =>
       gaugeRefs.current[gaugeId]?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     const visible = filteredGaugesRef.current.some((g) => g.id === gaugeId);
@@ -277,6 +301,7 @@ export default function App() {
   const wrapperStyle = sponsorAccentStyle(sponsor);
   const reservoirsReporting = (data.reservoirs || []).filter((r) => r.has_data);
   const statusUnknown = isStatusUnknown(data.generated_at);
+  const allOpen = reportingGauges.length > 0 && reportingGauges.every((g) => openGauges.has(g.id));
   const isStale = data.generated_at && Date.now() - new Date(data.generated_at).getTime() > STALE_MS;
 
   const handleFilterChange = (key) => {
@@ -315,7 +340,13 @@ export default function App() {
       <SponsorStrip sponsor={sponsor} />
 
       {/* Hero status (worst flood status across all gauges) */}
-      <HeroStatus gauges={data.gauges} generatedAt={data.generated_at} />
+      <HeroStatus
+        gauges={data.gauges}
+        generatedAt={data.generated_at}
+        sun={data.fishing_conditions}
+        snowpack={data.snowpack}
+        forecast={data.weather_forecast}
+      />
 
       {/* NWS alerts (above the fold when active) */}
       <AlertBanner alerts={data.alerts} />
@@ -335,6 +366,15 @@ export default function App() {
         <span className="section-header__subtitle">
           {activeCount} of {data.gauges.length} reporting · Central Wisconsin
         </span>
+        <button
+          type="button"
+          className="section-header__action"
+          onClick={() =>
+            setOpenGauges(allOpen ? new Set() : new Set(reportingGauges.map((g) => g.id)))
+          }
+        >
+          {allOpen ? 'Collapse all' : 'Show all details'}
+        </button>
       </div>
 
       <GaugeFilter gauges={sortedGauges} active={filter} onChange={handleFilterChange} />
@@ -347,7 +387,12 @@ export default function App() {
             className="gauge-card-anchor"
             ref={(el) => { if (el) gaugeRefs.current[gauge.id] = el; }}
           >
-            <GaugeCard gauge={gauge} statusUnknown={statusUnknown} />
+            <GaugeCard
+              gauge={gauge}
+              statusUnknown={statusUnknown}
+              expanded={openGauges.has(gauge.id)}
+              onToggle={toggleGauge}
+            />
           </div>
         ))}
       </div>
