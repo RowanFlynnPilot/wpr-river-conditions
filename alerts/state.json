@@ -1,0 +1,38 @@
+{
+ "gauges": {
+  "05398000": {
+   "alerted": "normal"
+  },
+  "05396000": {
+   "alerted": "normal"
+  },
+  "05397500": {
+   "alerted": "normal"
+  },
+  "05399500": {
+   "alerted": "normal"
+  },
+  "05395000": {
+   "alerted": "normal"
+  },
+  "05400760": {
+   "alerted": "normal"
+  },
+  "04074950": {
+   "alerted": "normal"
+  },
+  "04077400": {
+   "alerted": "normal"
+  },
+  "04077630": {
+   "alerted": "normal"
+  },
+  "04078500": {
+   "alerted": "normal"
+  },
+  "05391000": {
+   "alerted": "normal"
+  }
+ },
+ "updated": "2026-12-05T18:02Z"
+}
