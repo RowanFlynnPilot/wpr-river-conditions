@@ -144,6 +144,83 @@ class Archive(unittest.TestCase):
         self.assertEqual([a._num(v) for v in (936.0, 13.79, 0, None, 6.6)], ["936", "13.79", "0", "", "6.6"])
 
 
+class DailyHistory(unittest.TestCase):
+    NOW = datetime(2026, 12, 5, 18, 0, tzinfo=timezone.utc)
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def day_of_readings(self, day="2026-12-03", flow=100.0, hours=range(7, 30, 2)):
+        # 07:00Z on the day to 05:00Z the next: one full Central-time day.
+        start = datetime.fromisoformat(f"{day}T00:00:00+00:00")
+        return [point((start + timedelta(hours=h)).isoformat(), height=2.0 + h / 100, flow=flow + h)
+                for h in hours]
+
+    def test_days_are_central_time_and_carry_mean_and_high(self):
+        a.archive(payload(history=self.day_of_readings()), self.root)
+        a.write_daily(self.root, now=self.NOW)
+        only = rows(self.root, "daily/05398000.csv")
+        self.assertEqual([r["date"] for r in only], ["2026-12-03"])
+        self.assertEqual((only[0]["n"], only[0]["flow_cfs"], only[0]["flow_max_cfs"]), ("12", "118", "129"))
+        self.assertEqual((only[0]["stage_ft"], only[0]["stage_max_ft"], only[0]["flow_source"]),
+                         ("2.18", "2.29", "archive"))
+
+    def test_usgs_daily_mean_replaces_our_flow_but_keeps_our_stage(self):
+        a.archive(payload(history=self.day_of_readings()), self.root)
+        a.write_daily(self.root, {"05398000": {"2026-12-03": 121.0, "2026-06-01": 900.0}}, self.NOW)
+        by_date = {r["date"]: r for r in rows(self.root, "daily/05398000.csv")}
+        self.assertEqual((by_date["2026-12-03"]["flow_cfs"], by_date["2026-12-03"]["flow_source"]), ("121", "usgs"))
+        self.assertEqual(by_date["2026-12-03"]["stage_ft"], "2.18")
+        self.assertEqual((by_date["2026-06-01"]["flow_cfs"], by_date["2026-06-01"]["stage_ft"]), ("900", ""))
+
+    def test_usgs_values_survive_later_runs_and_nothing_is_rewritten(self):
+        a.archive(payload(history=self.day_of_readings()), self.root)
+        self.assertEqual(a.write_daily(self.root, {"05398000": {"2026-12-03": 121.0}}, self.NOW), 1)
+        before = (self.root / "daily/05398000.csv").read_bytes()
+        self.assertEqual(a.write_daily(self.root, None, self.NOW), 0)
+        self.assertEqual((self.root / "daily/05398000.csv").read_bytes(), before)
+
+    def test_rows_older_than_the_window_are_dropped(self):
+        a.write_daily(self.root, {"05398000": {"2025-01-01": 5.0, "2026-12-01": 7.0}}, self.NOW)
+        self.assertEqual([r["date"] for r in rows(self.root, "daily/05398000.csv")], ["2026-12-01"])
+
+    def test_usgs_features_are_filtered_to_daily_mean_flow(self):
+        def feature(site, code, stat, day, value):
+            return {"properties": {"monitoring_location_id": site, "parameter_code": code,
+                                   "statistic_id": stat, "time": day, "value": value}}
+        parsed = a.parse_usgs_daily([
+            feature("USGS-05398000", "00060", "00003", "2026-12-04", "2200"),
+            feature("USGS-05398000", "00060", "00001", "2026-12-04", "2480"),   # daily max: not wanted
+            feature("USGS-05398000", "00065", "00003", "2026-12-04", "13.5"),   # stage: not wanted
+            feature("USGS-05398000", "00060", "00003", "2026-12-03", None),
+            feature("USGS-04074950", "00060", "00003", "2026-12-04", "462"),
+        ])
+        self.assertEqual(parsed, {"05398000": {"2026-12-04": 2200.0}, "04074950": {"2026-12-04": 462.0}})
+
+    def test_backfill_runs_weekly_and_a_failure_is_retried_next_run(self):
+        calls = []
+
+        def fetch(ids):
+            calls.append(ids)
+            return {"05398000": {"2026-12-01": 7.0}} if len(calls) > 1 else None
+
+        data = payload()
+        a.update_daily(data, self.root, self.NOW, fetch)                       # fails: no marker written
+        a.update_daily(data, self.root, self.NOW, fetch)                       # succeeds
+        a.update_daily(data, self.root, self.NOW + timedelta(days=3), fetch)   # not due
+        a.update_daily(data, self.root, self.NOW + timedelta(days=8), fetch)   # due again
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(calls[0], ["05398000"])
+
+    def test_a_crashing_fetch_does_not_stop_the_archive(self):
+        def boom(ids):
+            raise OSError("network down")
+        a.archive(payload(history=self.day_of_readings()), self.root)
+        self.assertEqual(a.update_daily(payload(), self.root, self.NOW, boom), 1)
+
+
 class ForecastSkill(unittest.TestCase):
     """Each case archives forecasts made every two hours, then the readings
     that arrived four hours after each one."""

@@ -119,6 +119,7 @@ wpr-river-conditions/
 │   │   ├── GaugeMapInner.jsx      # The Leaflet map itself (own async chunk)
 │   │   ├── GlanceTable.jsx        # Answer-first summary table under the hero
 │   │   ├── HeroStatus.jsx         # Status headline over the river scene
+│   │   ├── HistoryChart.jsx       # Card chart: 7 days (sparkline) / 90 days / 1 year (archive)
 │   │   ├── RiverScene.jsx         # The hero picture: water level, speed, sky and bank all from data
 │   │   ├── LazyMount.jsx          # IntersectionObserver-deferred mount wrapper
 │   │   ├── LureSuggestions.jsx    # "Right now, try" lure picks
@@ -222,6 +223,7 @@ Custom events fire via `src/utils/analytics.js`. The helper is provider-agnostic
 - `sponsor_click` — props: `{ sponsor: name }` — active-sponsor strip clicked
 - `sponsor_cta_click` — "Reach out →" sponsorship-inquiry CTA clicked
 - `gauge_map_open` — props: `{ gauge: id }` — per-gauge access-point map expanded
+- `history_range` — props: `{ gauge: id, range }` — 90-day or 1-year chart opened on a card
 - `gauge_filter` — props: `{ filter: key }` — All/Flooding/Wisconsin River/Trout Streams/Paddling chip clicked
 - `community_link_click` — props: `{ kind }` — Share-a-Catch or social link clicked
 - `catch_submitted` — Share Your Catch form submitted
@@ -272,6 +274,7 @@ The payload carries seven days of history; everything older lives as CSV on the 
 - `forecasts/YYYY-MM.csv` — one row per gauge per National Water Model run (first sighting wins), with the observed flow at the time. This is the raw material for checking how accurate the forecasts are.
 - `reservoirs/YYYY.csv` — one row per reservoir per day.
 - `snowpack/YYYY.csv` — one row per basin per analysis day (snow water equivalent and depth). There is no public "normal for this date" for snowpack, so this file is how the panel will eventually be able to say "more than last year".
+- `daily/<gauge>.csv` — one row per day per gauge, 400 days deep (`date, flow_cfs, flow_max_cfs, stage_ft, stage_max_ft, n, flow_source`). This is what the cards' 90-day and 1-year charts read. Daily mean flow is USGS's own daily value where it publishes one (`flow_source: usgs`, re-fetched weekly in one request by `update_daily()`; the marker is `daily/_backfill.json`); stage and the daily highs come from the 2-hour readings, so they only reach back to November 2026. Days are Central Standard Time year-round. Gauges with no USGS flow (Mosinee, Wolf at Shawano) have only the archive's stage.
 - `forecast-skill.json` — per-gauge forecast accuracy, rewritten by the archive step whenever the scores change (see "Forecast accuracy gate" below).
 - `manifest.json` — which files exist. Readable at `https://raw.githubusercontent.com/RowanFlynnPilot/wpr-river-conditions/data/manifest.json`.
 
@@ -281,7 +284,7 @@ The payload carries seven days of history; everything older lives as CSV on the 
 
 **Why (2026-12-05):** the first two weeks of archive (376 checked forecasts) had the model at a 37% median error against 4% for no-change. It starts at the observed flow and drifts back to its own baseline, so cards said things like "Rising +32%" above "Forecast −23%". Only Eau Claire (5%) and Rothschild (17%) passed. Gauges with no live flow (Little Rib, Wolf at Shawano) cannot be scored, so their model line is hidden too. Don't remove the gate to "bring the forecasts back".
 
-About 300 KB of readings per month. Each run is one commit on `data`, so that branch's history grows quickly; it can be squashed at any time without losing data, since the files hold the full record. Nothing in the frontend reads the archive yet.
+About 300 KB of readings per month. Each run is one commit on `data`, so that branch's history grows quickly; it can be squashed at any time without losing data, since the files hold the full record. The frontend reads `daily/<gauge>.csv` straight from `raw.githubusercontent.com` (open CORS, five-minute cache) the first time a reader picks "90 days" or "1 year" on a card: `src/utils/history.js` and `HistoryChart.jsx`. The 7-day view is still the payload's 2-hour sparkline. **Dev gotcha:** Vite's dev server serves the app at `/` as well as the base path and only notices new `public/` files on restart.
 
 ## Engagement Features
 

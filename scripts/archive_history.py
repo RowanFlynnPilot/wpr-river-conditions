@@ -12,6 +12,10 @@ everything, as small CSV files on the repo's `data` branch:
   snowpack/YYYY.csv       one row per basin per day: snow water equivalent and
                           depth from NOAA's snow analysis
   manifest.json           what exists, for anything that reads the archive
+  daily/<gauge>.csv       one row per day per gauge, a year deep: what the
+                          widget's 90-day and 1-year charts read. Daily mean
+                          flow comes from USGS where it publishes one; stage,
+                          and the daily highs, come from the readings above
   forecast-skill.json     how the archived forecasts compared with what the
                           gauges then read; the scraper uses it to decide
                           which gauges may show a forecast
@@ -36,6 +40,15 @@ FORECAST_FIELDS = ["issued", "gauge_id", "archived_at", "observed_cfs", "horizon
                    "forecast_pct", "forecast_cfs", "baseline"]
 RESERVOIR_FIELDS = ["date", "slug", "feet_below_max"]
 SNOWPACK_FIELDS = ["date", "basin", "swe_in", "depth_in"]
+DAILY_FIELDS = ["date", "flow_cfs", "flow_max_cfs", "stage_ft", "stage_max_ft", "n", "flow_source"]
+
+# Days are Central Standard Time all year: an hour's slip in summer makes no
+# visible difference to a daily mean, and a fixed offset needs no tz database.
+LOCAL_DAY = timezone(timedelta(hours=-6))
+# How far back the daily files reach, and how often USGS is asked again
+# (it revises provisional daily values, and fills days this archive missed).
+DAILY_KEEP_DAYS = 400
+BACKFILL_EVERY_DAYS = 7
 
 BUCKET_HOURS = 2
 
@@ -268,6 +281,134 @@ def write_skill(root: Path, now: datetime | None = None) -> dict:
     return skill
 
 
+def daily_from_readings(root: Path) -> dict[str, dict[str, dict]]:
+    """{gauge_id: {date: row}} computed from the archived 2-hour readings."""
+    groups: dict[tuple, dict[str, list[float]]] = {}
+    for row in _read_all(root, "readings"):
+        when = _parse_stamp(row.get("timestamp"))
+        if when is None:
+            continue
+        day = when.astimezone(LOCAL_DAY).strftime("%Y-%m-%d")
+        group = groups.setdefault((row["gauge_id"], day), {"flow": [], "stage": []})
+        if row.get("streamflow_cfs"):
+            group["flow"].append(float(row["streamflow_cfs"]))
+        if row.get("gage_height_ft"):
+            group["stage"].append(float(row["gage_height_ft"]))
+
+    out: dict[str, dict[str, dict]] = {}
+    for (gauge_id, day), g in groups.items():
+        flow, stage = g["flow"], g["stage"]
+        out.setdefault(gauge_id, {})[day] = {
+            "date": day,
+            "flow_cfs": _num(round(statistics.fmean(flow), 1)) if flow else "",
+            "flow_max_cfs": _num(max(flow)) if flow else "",
+            "stage_ft": _num(round(statistics.fmean(stage), 2)) if stage else "",
+            "stage_max_ft": _num(max(stage)) if stage else "",
+            "n": str(max(len(flow), len(stage))),
+            "flow_source": "archive" if flow else "",
+        }
+    return out
+
+
+def write_daily(root: Path, usgs_flow: dict[str, dict[str, float]] | None = None,
+                now: datetime | None = None) -> int:
+    """
+    Rebuild daily/<gauge>.csv. Stage and the daily highs come from the
+    archived readings. Daily mean flow is USGS's own published value where
+    there is one (passed in as `usgs_flow`, or kept from the existing file),
+    because it is computed from every reading rather than one every two
+    hours. Returns the number of files written.
+    """
+    now = now or datetime.now(timezone.utc)
+    cutoff = (now - timedelta(days=DAILY_KEEP_DAYS)).astimezone(LOCAL_DAY).strftime("%Y-%m-%d")
+    computed = daily_from_readings(root)
+    usgs_flow = usgs_flow or {}
+    folder = root / "daily"
+    existing_ids = {p.stem for p in folder.glob("*.csv")} if folder.exists() else set()
+
+    written = 0
+    for gauge_id in sorted(set(computed) | set(usgs_flow) | existing_ids):
+        path = folder / f"{gauge_id}.csv"
+        existing = _read(path, ["date"])
+        rows: dict[tuple, dict] = {}
+        # Start from what is on file, so USGS values survive runs that
+        # don't ask USGS again.
+        for (day,), row in existing.items():
+            rows[(day,)] = {f: row.get(f, "") for f in DAILY_FIELDS}
+        for day, row in computed.get(gauge_id, {}).items():
+            previous = rows.get((day,), {})
+            merged = dict(row)
+            if previous.get("flow_source") == "usgs":
+                merged["flow_cfs"], merged["flow_source"] = previous["flow_cfs"], "usgs"
+            rows[(day,)] = merged
+        for day, value in usgs_flow.get(gauge_id, {}).items():
+            row = rows.setdefault((day,), {f: "" for f in DAILY_FIELDS} | {"date": day, "n": "0"})
+            row["flow_cfs"], row["flow_source"] = _num(value), "usgs"
+        rows = {k: v for k, v in rows.items() if k[0] >= cutoff}
+        if rows and rows != existing:
+            _write(path, DAILY_FIELDS, rows)
+            written += 1
+    return written
+
+
+def parse_usgs_daily(features: list[dict]) -> dict[str, dict[str, float]]:
+    """USGS daily-values features -> {gauge_id: {date: mean flow in cfs}}."""
+    out: dict[str, dict[str, float]] = {}
+    for feature in features or []:
+        props = feature.get("properties") or {}
+        site = (props.get("monitoring_location_id") or "").removeprefix("USGS-")
+        day = props.get("time") or ""
+        if props.get("parameter_code") != "00060" or props.get("statistic_id") != "00003":
+            continue
+        try:
+            value = float(props.get("value"))
+        except (TypeError, ValueError):
+            continue
+        if site and len(day) == 10 and value >= 0:
+            out.setdefault(site, {})[day] = value
+    return out
+
+
+def backfill_due(root: Path, now: datetime | None = None) -> bool:
+    now = now or datetime.now(timezone.utc)
+    try:
+        last = _parse_stamp(json.loads((root / "daily" / "_backfill.json").read_text(encoding="utf-8"))["at"])
+    except (OSError, ValueError, KeyError):
+        return True
+    return last is None or now - last >= timedelta(days=BACKFILL_EVERY_DAYS)
+
+
+def fetch_usgs_daily(gauge_ids: list[str]) -> dict[str, dict[str, float]] | None:
+    """A year of USGS daily mean flow for every gauge in one request. None
+    on failure. Imports the scraper lazily for its USGS client."""
+    import fetch_data  # noqa: PLC0415 (heavy; only needed here)
+
+    features = fetch_data._fetch_ogc_items("daily", {
+        "monitoring_location_id": ",".join(f"USGS-{g}" for g in gauge_ids),
+        "parameter_code": "00060", "statistic_id": "00003", "time": f"P{DAILY_KEEP_DAYS}D",
+        "properties": "monitoring_location_id,parameter_code,statistic_id,time,value",
+    })
+    return None if features is None else parse_usgs_daily(features)
+
+
+def update_daily(payload: dict, root: Path, now: datetime | None = None, fetch=fetch_usgs_daily) -> int:
+    """Rebuild the daily files, asking USGS for its daily values when the
+    weekly backfill is due. A failed request is simply tried next run."""
+    now = now or datetime.now(timezone.utc)
+    usgs = None
+    if backfill_due(root, now):
+        ids = [g["id"] for g in payload.get("gauges") or []]
+        try:
+            usgs = fetch(ids) if ids else None
+        except Exception as exc:  # network trouble must never stop the archive
+            print(f"Daily backfill skipped: {exc}")
+        if usgs:
+            (root / "daily").mkdir(parents=True, exist_ok=True)
+            (root / "daily" / "_backfill.json").write_text(
+                json.dumps({"at": _stamp(now), "gauges": len(usgs)}) + "\n", encoding="utf-8")
+    return write_daily(root, usgs, now)
+
+
 def write_manifest(root: Path) -> None:
     def listing(folder):
         return sorted(p.stem for p in (root / folder).glob("*.csv")) if (root / folder).exists() else []
@@ -278,9 +419,10 @@ def write_manifest(root: Path) -> None:
         "forecasts": listing("forecasts"),
         "reservoirs": listing("reservoirs"),
         "snowpack": listing("snowpack"),
+        "daily": listing("daily"),
         "bucket_hours": BUCKET_HOURS,
         "fields": {"readings": READING_FIELDS, "forecasts": FORECAST_FIELDS, "reservoirs": RESERVOIR_FIELDS,
-                   "snowpack": SNOWPACK_FIELDS},
+                   "snowpack": SNOWPACK_FIELDS, "daily": DAILY_FIELDS},
     }
     (root / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
@@ -311,6 +453,10 @@ def main() -> int:
         Path(__file__).parent.parent / "src" / "data" / "river-data.json")
     payload = json.loads(payload_path.read_text(encoding="utf-8"))
     changed = archive(payload, root)
+    daily = update_daily(payload, root)
+    if daily:
+        write_manifest(root)
+        print(f"Daily history: {daily} gauge files updated")
     print("Archive: " + ", ".join(f"{n} {k}" for k, n in changed.items()) + " added or updated")
     skill = score_forecasts(root)
     trusted = sorted(g for g, s in skill.items() if s["trusted"])
