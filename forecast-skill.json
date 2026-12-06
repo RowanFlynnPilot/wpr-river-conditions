@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-05T18:01Z",
+  "updated": "2026-12-06T00:56Z",
   "window_days": 30,
   "rule": "trusted = at least 20 checked forecasts, median error at most 20%, and no more than 5 points worse than assuming no change",
   "gauges": {
@@ -10,20 +10,20 @@
       "trusted": false
     },
     "04077630": {
-      "n": 33,
+      "n": 34,
       "model_err_pct": 42.0,
-      "persistence_err_pct": 1.7,
+      "persistence_err_pct": 1.8,
       "trusted": false
     },
     "04078500": {
-      "n": 29,
-      "model_err_pct": 15.7,
-      "persistence_err_pct": 3.6,
+      "n": 30,
+      "model_err_pct": 15.8,
+      "persistence_err_pct": 4.1,
       "trusted": false
     },
     "04080798": {
-      "n": 28,
-      "model_err_pct": 33.6,
+      "n": 29,
+      "model_err_pct": 33.7,
       "persistence_err_pct": 1.9,
       "trusted": false
     },
@@ -34,9 +34,9 @@
       "trusted": false
     },
     "05394500": {
-      "n": 30,
-      "model_err_pct": 41.6,
-      "persistence_err_pct": 4.1,
+      "n": 31,
+      "model_err_pct": 42.2,
+      "persistence_err_pct": 4.3,
       "trusted": false
     },
     "05395000": {
@@ -46,9 +46,9 @@
       "trusted": false
     },
     "05396000": {
-      "n": 28,
-      "model_err_pct": 56.8,
-      "persistence_err_pct": 10.9,
+      "n": 29,
+      "model_err_pct": 58.1,
+      "persistence_err_pct": 11.9,
       "trusted": false
     },
     "05397500": {
@@ -58,15 +58,15 @@
       "trusted": true
     },
     "05398000": {
-      "n": 29,
-      "model_err_pct": 16.7,
-      "persistence_err_pct": 14.4,
+      "n": 30,
+      "model_err_pct": 17.2,
+      "persistence_err_pct": 14.8,
       "trusted": true
     },
     "05399500": {
-      "n": 27,
-      "model_err_pct": 81.9,
-      "persistence_err_pct": 19.6,
+      "n": 28,
+      "model_err_pct": 80.4,
+      "persistence_err_pct": 26.0,
       "trusted": false
     },
     "05400625": {
@@ -76,9 +76,9 @@
       "trusted": false
     },
     "05400760": {
-      "n": 28,
-      "model_err_pct": 24.0,
-      "persistence_err_pct": 12.9,
+      "n": 29,
+      "model_err_pct": 24.5,
+      "persistence_err_pct": 12.7,
       "trusted": false
     }
   }
