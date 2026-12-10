@@ -1,5 +1,4 @@
 date,flow_cfs,flow_max_cfs,stage_ft,stage_max_ft,n,flow_source
-2025-11-04,85.2,,,,0,usgs
 2025-11-05,84.9,,,,0,usgs
 2025-11-06,84.6,,,,0,usgs
 2025-11-07,84.7,,,,0,usgs
@@ -399,4 +398,5 @@ date,flow_cfs,flow_max_cfs,stage_ft,stage_max_ft,n,flow_source
 2026-12-06,210.3,229,1,1.08,12,archive
 2026-12-07,221.3,229,1.05,1.08,12,archive
 2026-12-08,199.4,208,0.96,1,12,archive
-2026-12-09,173,187,0.86,0.92,10,archive
+2026-12-09,171.8,187,0.86,0.92,12,archive
+2026-12-10,159,159,0.82,0.82,2,archive
