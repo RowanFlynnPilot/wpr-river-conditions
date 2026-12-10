@@ -399,4 +399,4 @@ date,flow_cfs,flow_max_cfs,stage_ft,stage_max_ft,n,flow_source
 2026-12-06,210.3,229,1,1.08,12,archive
 2026-12-07,221.3,229,1.05,1.08,12,archive
 2026-12-08,199.4,208,0.96,1,12,archive
-2026-12-09,185.7,187,0.91,0.92,3,archive
+2026-12-09,173,187,0.86,0.92,10,archive
