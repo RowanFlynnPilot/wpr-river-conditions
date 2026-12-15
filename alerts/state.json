@@ -22,7 +22,8 @@
    "alerted": "normal"
   },
   "04077400": {
-   "alerted": "normal"
+   "alerted": "action",
+   "alerted_at": "2026-12-15T15:32Z"
   },
   "04077630": {
    "alerted": "normal"
@@ -34,5 +35,5 @@
    "alerted": "normal"
   }
  },
- "updated": "2026-12-05T18:02Z"
+ "updated": "2026-12-15T15:32Z"
 }
