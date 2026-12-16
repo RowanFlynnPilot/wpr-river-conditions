@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16T04:44Z",
+  "updated": "2026-12-16T11:41Z",
   "window_days": 30,
   "rule": "trusted = at least 20 checked forecasts, median error at most 20%, and no more than 5 points worse than assuming no change",
   "gauges": {
@@ -16,45 +16,45 @@
       "trusted": false
     },
     "04078500": {
-      "n": 52,
+      "n": 53,
       "model_err_pct": 13.5,
-      "persistence_err_pct": 6.6,
+      "persistence_err_pct": 6.9,
       "trusted": false
     },
     "04080798": {
-      "n": 51,
-      "model_err_pct": 33.4,
+      "n": 52,
+      "model_err_pct": 33.3,
       "persistence_err_pct": 2.0,
       "trusted": false
     },
     "05391000": {
-      "n": 51,
+      "n": 52,
       "model_err_pct": 24.8,
       "persistence_err_pct": 0.3,
       "trusted": false
     },
     "05394500": {
-      "n": 54,
-      "model_err_pct": 52.7,
-      "persistence_err_pct": 8.9,
+      "n": 55,
+      "model_err_pct": 51.6,
+      "persistence_err_pct": 9.5,
       "trusted": false
     },
     "05395000": {
-      "n": 53,
-      "model_err_pct": 41.2,
-      "persistence_err_pct": 8.7,
+      "n": 54,
+      "model_err_pct": 40.0,
+      "persistence_err_pct": 8.5,
       "trusted": false
     },
     "05396000": {
-      "n": 52,
-      "model_err_pct": 49.7,
-      "persistence_err_pct": 19.5,
+      "n": 53,
+      "model_err_pct": 48.5,
+      "persistence_err_pct": 19.0,
       "trusted": false
     },
     "05397500": {
-      "n": 52,
-      "model_err_pct": 11.8,
-      "persistence_err_pct": 8.1,
+      "n": 53,
+      "model_err_pct": 12.1,
+      "persistence_err_pct": 8.3,
       "trusted": true
     },
     "05398000": {
@@ -64,21 +64,21 @@
       "trusted": true
     },
     "05399500": {
-      "n": 51,
-      "model_err_pct": 83.9,
-      "persistence_err_pct": 22.3,
+      "n": 52,
+      "model_err_pct": 84.1,
+      "persistence_err_pct": 21.9,
       "trusted": false
     },
     "05400625": {
-      "n": 53,
-      "model_err_pct": 198.1,
-      "persistence_err_pct": 6.0,
+      "n": 54,
+      "model_err_pct": 196.3,
+      "persistence_err_pct": 6.8,
       "trusted": false
     },
     "05400760": {
-      "n": 51,
-      "model_err_pct": 22.5,
-      "persistence_err_pct": 7.2,
+      "n": 52,
+      "model_err_pct": 22.3,
+      "persistence_err_pct": 7.3,
       "trusted": false
     }
   }
