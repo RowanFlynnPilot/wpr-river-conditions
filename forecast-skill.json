@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19T15:28Z",
+  "updated": "2026-12-19T19:19Z",
   "window_days": 30,
   "rule": "trusted = at least 20 checked forecasts, median error at most 20%, and no more than 5 points worse than assuming no change",
   "gauges": {
@@ -16,32 +16,32 @@
       "trusted": false
     },
     "04078500": {
-      "n": 62,
+      "n": 63,
       "model_err_pct": 13.5,
       "persistence_err_pct": 8.5,
       "trusted": true
     },
     "04080798": {
-      "n": 61,
-      "model_err_pct": 32.4,
+      "n": 62,
+      "model_err_pct": 32.3,
       "persistence_err_pct": 2.0,
       "trusted": false
     },
     "05391000": {
-      "n": 61,
+      "n": 62,
       "model_err_pct": 26.9,
       "persistence_err_pct": 0.3,
       "trusted": false
     },
     "05394500": {
-      "n": 64,
-      "model_err_pct": 48.4,
+      "n": 65,
+      "model_err_pct": 48.6,
       "persistence_err_pct": 8.1,
       "trusted": false
     },
     "05395000": {
-      "n": 63,
-      "model_err_pct": 37.9,
+      "n": 64,
+      "model_err_pct": 37.4,
       "persistence_err_pct": 8.3,
       "trusted": false
     },
@@ -58,9 +58,9 @@
       "trusted": true
     },
     "05398000": {
-      "n": 61,
-      "model_err_pct": 15.5,
-      "persistence_err_pct": 13.6,
+      "n": 64,
+      "model_err_pct": 14.2,
+      "persistence_err_pct": 12.7,
       "trusted": true
     },
     "05399500": {
@@ -70,15 +70,15 @@
       "trusted": false
     },
     "05400625": {
-      "n": 63,
-      "model_err_pct": 192.5,
-      "persistence_err_pct": 5.2,
+      "n": 64,
+      "model_err_pct": 189.7,
+      "persistence_err_pct": 5.0,
       "trusted": false
     },
     "05400760": {
-      "n": 61,
-      "model_err_pct": 22.5,
-      "persistence_err_pct": 7.2,
+      "n": 62,
+      "model_err_pct": 22.8,
+      "persistence_err_pct": 7.3,
       "trusted": false
     }
   }
