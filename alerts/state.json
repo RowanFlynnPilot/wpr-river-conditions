@@ -4,9 +4,7 @@
    "alerted": "normal"
   },
   "05396000": {
-   "alerted": "action",
-   "alerted_at": "2026-12-24T22:12Z",
-   "calm_since": "2026-12-25T02:46Z"
+   "alerted": "normal"
   },
   "05397500": {
    "alerted": "normal"
@@ -36,5 +34,5 @@
    "alerted": "normal"
   }
  },
- "updated": "2026-12-25T02:46Z"
+ "updated": "2026-12-25T17:13Z"
 }
