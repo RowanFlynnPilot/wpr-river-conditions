@@ -1,83 +1,83 @@
 {
-  "updated": "2026-12-30T03:43Z",
+  "updated": "2026-12-30T17:39Z",
   "window_days": 30,
   "rule": "trusted = at least 20 checked forecasts, median error at most 20%, and no more than 5 points worse than assuming no change",
   "gauges": {
     "04074950": {
-      "n": 33,
-      "model_err_pct": 41.3,
-      "persistence_err_pct": 4.3,
+      "n": 32,
+      "model_err_pct": 41.8,
+      "persistence_err_pct": 5.3,
       "trusted": false
     },
     "04077630": {
-      "n": 33,
+      "n": 32,
       "model_err_pct": 44.1,
-      "persistence_err_pct": 3.6,
-      "trusted": false
-    },
-    "04078500": {
-      "n": 71,
-      "model_err_pct": 13.4,
-      "persistence_err_pct": 10.7,
-      "trusted": true
-    },
-    "04080798": {
-      "n": 74,
-      "model_err_pct": 19.3,
       "persistence_err_pct": 3.7,
       "trusted": false
     },
+    "04078500": {
+      "n": 72,
+      "model_err_pct": 13.9,
+      "persistence_err_pct": 11.1,
+      "trusted": true
+    },
+    "04080798": {
+      "n": 76,
+      "model_err_pct": 17.3,
+      "persistence_err_pct": 3.6,
+      "trusted": false
+    },
     "05391000": {
-      "n": 69,
+      "n": 70,
       "model_err_pct": 26.9,
       "persistence_err_pct": 0.5,
       "trusted": false
     },
     "05394500": {
-      "n": 73,
-      "model_err_pct": 48.6,
-      "persistence_err_pct": 8.5,
+      "n": 74,
+      "model_err_pct": 48.4,
+      "persistence_err_pct": 8.6,
       "trusted": false
     },
     "05395000": {
-      "n": 74,
-      "model_err_pct": 28.3,
-      "persistence_err_pct": 6.9,
+      "n": 75,
+      "model_err_pct": 28.2,
+      "persistence_err_pct": 7.0,
       "trusted": false
     },
     "05396000": {
-      "n": 24,
-      "model_err_pct": 46.1,
-      "persistence_err_pct": 19.5,
+      "n": 23,
+      "model_err_pct": 46.3,
+      "persistence_err_pct": 20.1,
       "trusted": false
     },
     "05397500": {
-      "n": 23,
-      "model_err_pct": 25.2,
-      "persistence_err_pct": 7.9,
+      "n": 22,
+      "model_err_pct": 27.0,
+      "persistence_err_pct": 8.1,
       "trusted": false
     },
     "05398000": {
-      "n": 73,
-      "model_err_pct": 9.4,
-      "persistence_err_pct": 11.6,
+      "n": 74,
+      "model_err_pct": 8.8,
+      "persistence_err_pct": 10.7,
       "trusted": true
     },
     "05399500": {
-      "n": 27,
-      "model_err_pct": 81.9,
-      "persistence_err_pct": 16.7,
+      "n": 26,
+      "model_err_pct": 76.5,
+      "persistence_err_pct": 18.2,
       "trusted": false
     },
     "05400625": {
-      "n": 70,
+      "n": 71,
       "model_err_pct": 162.1,
-      "persistence_err_pct": 5.4,
+      "persistence_err_pct": 5.3,
       "trusted": false
     },
     "05400760": {
-      "n": 73,
-      "model_err_pct": 21.1,
+      "n": 74,
+      "model_err_pct": 20.1,
       "persistence_err_pct": 6.2,
       "trusted": false
     }
